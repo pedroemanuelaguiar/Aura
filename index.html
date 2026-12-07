@@ -278,7 +278,7 @@ const DEFAULT_PLAN = {
     {id:"stiff",name:"Stiff",sets:3,min:8,max:10,rest:150,step:2.5},
     {id:"leg-press",name:"Leg press",sets:2,min:10,max:12,rest:120,step:10},
     {id:"mesa-flexora",name:"Mesa flexora",sets:2,min:10,max:12,rest:90,step:2.5},
-    {id:"panturrilha-pe",name:"Panturrilha em pé",sets:3,min:10,max:15,rest:60,step:5}]},
+    {id:"panturrilha-sentada",name:"Panturrilha sentada",sets:3,min:10,max:15,rest:60,step:5}]},
   C:{name:"Superior · Volume", focus:"Mais reps, mais pump", ex:[
     {id:"supino-inclinado-halter",name:"Supino inclinado com halteres",sets:3,min:8,max:12,rest:120,step:2},
     {id:"remada-baixa",name:"Remada baixa",sets:3,min:10,max:12,rest:90,step:1,unit:"placa"},
@@ -477,6 +477,18 @@ function renderHome(st){
 let W = LS.get("fa.workout",null);
 let restTimer=null, wakeLock=null, audioCtx=null;
 const saveW=()=>W?LS.set("fa.workout",W):LS.del("fa.workout");
+/* Panturrilha em pé virou panturrilha sentada: junta o histórico no mesmo exercício para a progressão seguir. */
+const CALF_OLD="panturrilha-pe", CALF_NEW="panturrilha-sentada";
+function fixCalfSessions(list){let ch=false;(list||[]).forEach(s=>{if(!s||!s.log||!s.log[CALF_OLD])return;
+  s.log[CALF_NEW]=(s.log[CALF_NEW]||[]).concat(s.log[CALF_OLD]);delete s.log[CALF_OLD];
+  if(s.units){if(s.units[CALF_OLD]&&!s.units[CALF_NEW])s.units[CALF_NEW]=s.units[CALF_OLD];delete s.units[CALF_OLD]}
+  if(s.names){s.names[CALF_NEW]="Panturrilha sentada";delete s.names[CALF_OLD]}ch=true});return ch}
+function fixCalfPlan(plan){let ch=false;ORDER.forEach(d=>{const ex=plan&&plan[d]&&plan[d].ex;if(!ex)return;ex.forEach((e,i)=>{if(e.id===CALF_OLD){ex[i]={...e,id:CALF_NEW,name:"Panturrilha sentada"};ch=true}})});return ch}
+(function(){
+  if(fixCalfSessions(sessions))LS.set("fa.sessions",sessions);
+  if(fixCalfPlan(PLAN)){indexPlan();LS.set("fa.plan",PLAN)}
+  if(W&&W.ex){let ch=fixCalfPlan({[W.day]:{ex:W.ex}});if(W.log&&W.log[CALF_OLD]){fixCalfSessions([W]);ch=true}if(ch)saveW()}
+})();
 
 function startWorkout(day){
   W={day,dayName:PLAN[day].name,ex:clone(PLAN[day].ex),exIdx:0,log:{},startedAt:new Date().toISOString(),rest:null,celebrated:{}};
@@ -981,6 +993,7 @@ async function importBackup(f){
     const txt=f.text?await f.text():await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
     const data=JSON.parse(txt);
     if(data.app!=="farmando-aura"||!Array.isArray(data.sessions))throw new Error("formato");
+    fixCalfSessions(data.sessions); if(data.plan) fixCalfPlan(data.plan);
     const ids=new Set(sessions.map(s=>s.id)); let added=0;
     data.sessions.forEach(s=>{if(s&&s.id&&s.log&&!ids.has(s.id)){sessions.push(s);added++}});
     sessions.sort((a,b)=>a.date.localeCompare(b.date)); LS.set("fa.sessions",sessions);
