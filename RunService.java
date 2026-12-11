@@ -102,7 +102,11 @@ public class RunService extends Service implements LocationListener {
         RunService s = instance;
         if (s != null) {
             s.last = null; // ao voltar, não liga o ponto da pausa ao ponto novo
-            s.handler.post(s::notifyNow);
+            final RunService svc = s;
+            s.handler.post(new Runnable() {
+                @Override
+                public void run() { svc.notifyNow(); }
+            });
         }
     }
 
