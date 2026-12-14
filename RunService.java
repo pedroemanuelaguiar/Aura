@@ -31,7 +31,7 @@ public class RunService extends Service implements LocationListener {
     static final String CHANNEL = "aura_run";
     static final int NOTIF_ID = 43;
     static final String PREFS = "aura_run";
-    static final float MAX_ACCURACY = 25f;   // ignora pontos com erro maior que 25 m
+    static final float MAX_ACCURACY = 30f;   // ignora pontos com erro maior que 30 m
     static final float MIN_STEP = 5f;         // só soma trechos de pelo menos 5 m (evita somar o "tremido" do GPS parado)
     static final float MAX_SPEED = 10f;       // m/s; acima disso é salto do GPS, não corrida
 
@@ -42,6 +42,7 @@ public class RunService extends Service implements LocationListener {
     private Location last;
     private float lastAccuracy = -1;
     private long lastFixAt = 0;
+    private int fixes = 0, used = 0;
 
     // ---------- estado (persistido) ----------
 
@@ -66,12 +67,12 @@ public class RunService extends Service implements LocationListener {
         SharedPreferences p = prefs(c);
         RunService s = instance;
         return String.format(Locale.US,
-                "{\"active\":%b,\"paused\":%b,\"started\":%d,\"ms\":%d,\"m\":%.1f,\"acc\":%.0f,\"fixAgo\":%d,\"tracking\":%b}",
+                "{\"active\":%b,\"paused\":%b,\"started\":%d,\"ms\":%d,\"m\":%.1f,\"acc\":%.0f,\"fixAgo\":%d,\"tracking\":%b,\"fixes\":%d,\"used\":%d,\"gpsOn\":%b}",
                 p.getBoolean("active", false), p.getBoolean("paused", false), p.getLong("started", 0),
                 elapsed(p), p.getFloat("m", 0f),
                 s == null ? -1f : s.lastAccuracy,
                 s == null || s.lastFixAt == 0 ? -1 : System.currentTimeMillis() - s.lastFixAt,
-                s != null);
+                s != null, s == null ? 0 : s.fixes, s == null ? 0 : s.used, gpsOn(c));
     }
 
     static void start(Context c) {
@@ -82,6 +83,13 @@ public class RunService extends Service implements LocationListener {
                     .putLong("seg", now).putLong("acc", 0).putFloat("m", 0f).apply();
         }
         launch(c);
+    }
+
+    static boolean gpsOn(Context c) {
+        try {
+            LocationManager m = (LocationManager) c.getSystemService(LOCATION_SERVICE);
+            return m != null && m.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        } catch (Exception e) { return true; }
     }
 
     static boolean isRunning() { return instance != null; }
@@ -178,6 +186,7 @@ public class RunService extends Service implements LocationListener {
     @Override
     public void onLocationChanged(Location loc) {
         lastFixAt = System.currentTimeMillis();
+        fixes++;
         lastAccuracy = loc.hasAccuracy() ? loc.getAccuracy() : 99;
         SharedPreferences p = prefs(this);
         if (!p.getBoolean("active", false) || p.getBoolean("paused", false)) return;
@@ -189,6 +198,7 @@ public class RunService extends Service implements LocationListener {
         if (d < MIN_STEP) return;            // ainda perto do último ponto: espera andar mais
         if (d / dt > MAX_SPEED) { last = loc; return; }
         p.edit().putFloat("m", p.getFloat("m", 0f) + d).apply();
+        used++;
         last = loc;
     }
 
