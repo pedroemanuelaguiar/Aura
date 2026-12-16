@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
@@ -207,6 +208,38 @@ public class MainActivity extends Activity {
             }
             RunService.start(ctx);
             return "ok";
+        }
+
+        /** Situação do aparelho para a corrida: localização ligada, permissão precisa e economia de bateria. */
+        @JavascriptInterface
+        public String runInfo() {
+            boolean fine = RunService.hasPermission(ctx);
+            boolean coarse = ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            boolean batt = true;
+            try {
+                PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                if (pm != null) batt = pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+            } catch (Exception ignored) {}
+            return "{\"gpsOn\":" + RunService.gpsOn(ctx) + ",\"fine\":" + fine + ",\"coarseOnly\":" + (coarse && !fine) + ",\"battOk\":" + batt + "}";
+        }
+
+        @JavascriptInterface
+        public void openLocationSettings() {
+            try { act.startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)); } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void openAppSettings() {
+            try { act.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.getPackageName()))); } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void openBatterySettings() {
+            try {
+                act.startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.getPackageName())));
+            } catch (Exception e) {
+                try { act.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception ignored) {}
+            }
         }
 
         @JavascriptInterface

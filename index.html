@@ -159,6 +159,12 @@ nav.tabs button[aria-current="page"]{color:var(--fg);background:var(--surface)}
 .run-nums b{display:block;font-family:var(--display);font-size:34px;font-weight:400}
 .run-nums span{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.1em}
 .run-gps{font-size:12px;margin-top:10px}
+.run-plan{display:grid;gap:10px;margin-top:10px;font-size:13px}
+.run-plan div{display:grid;gap:2px}
+.run-plan span{color:var(--muted)}
+.run-plan i{display:block;font-style:normal;padding:2px 0}
+.run-plan i.cur{color:var(--fg);font-weight:700}
+.run-guide .exhead{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:15px}
 .hist .item{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;background:var(--surface);border-radius:14px;padding:10px 12px}
 .hist .item b.l{font-family:var(--display);font-size:26px;font-weight:400;text-align:center}
 .del{font-size:12px;font-weight:700;color:var(--muted);padding:6px 8px;border-radius:8px}
@@ -943,9 +949,13 @@ const saveRuns=()=>LS.set("fa.runs",runs);
 const nativeRun=()=>!!(window.AuraAndroid&&AuraAndroid.runStart);
 // No navegador (versão web) o GPS só conta com a tela acesa; no APK um serviço nativo conta com a tela apagada.
 let WR=LS.get("fa.runlive",null);
+let runGuide=false;
 let geoWatch=null, geoLast=null, geoAcc=-1, geoFixAt=0, runTicker=null, runWake=null, armedFinish=false, runManual=false, armedRunDel=null;
 const wrElapsed=()=>!WR?0:WR.acc+(WR.paused?0:Date.now()-WR.seg);
+const runInfo=()=>{if(!(window.AuraAndroid&&AuraAndroid.runInfo))return {gpsOn:true,fine:true,battOk:true};try{return JSON.parse(AuraAndroid.runInfo())}catch(e){return {gpsOn:true,fine:true,battOk:true}}};
+const isTread=()=>!!(WR&&WR.mode==="esteira");
 function runNow(){
+  if(isTread()) return {active:true,tread:true,paused:WR.paused,started:WR.started,ms:wrElapsed(),m:0};
   if(nativeRun()){try{return JSON.parse(AuraAndroid.runState())}catch(e){return {active:false}}}
   if(!WR) return {active:false};
   return {active:true,paused:WR.paused,started:WR.started,ms:wrElapsed(),m:WR.m,acc:geoAcc,fixAgo:geoFixAt?Date.now()-geoFixAt:-1,tracking:geoWatch!==null};
@@ -967,32 +977,38 @@ function geoStart(){
   try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(l=>runWake=l).catch(()=>{})}catch(e){}
 }
 function geoStop(){if(geoWatch!==null){try{navigator.geolocation.clearWatch(geoWatch)}catch(e){}}geoWatch=null;geoLast=null;try{runWake&&runWake.release()}catch(e){}runWake=null}
-function runStart(){
+function runStart(mode){
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  if(mode==="esteira"){const now=Date.now();WR={mode:"esteira",started:now,seg:now,acc:0,paused:false,m:0};LS.set("fa.runlive",WR);armedFinish=false;render();return}
   if(nativeRun()){
+    const info=runInfo();
+    if(!info.gpsOn){toast("Ligue a localização do celular e toque de novo.");try{AuraAndroid.openLocationSettings()}catch(e){}return}
+    if(info.coarseOnly){toast("Escolha \"Localização precisa\" nas permissões do app.");try{AuraAndroid.openAppSettings()}catch(e){}return}
     const r=AuraAndroid.runStart();
-    if(r==="perm"){toast("Permita a localização para o app contar os km.");return}
+    if(r==="perm"){toast("Permita a localização precisa para o app contar os km.");return}
   }else{
     if(!navigator.geolocation){toast("Este navegador não tem GPS. Registre a corrida manualmente.");return}
     const now=Date.now(); WR={started:now,seg:now,acc:0,paused:false,m:0}; LS.set("fa.runlive",WR); geoStart();
   }
   armedFinish=false; render();
 }
-window.auraRunPerm=ok=>{if(ok){render();toast("Corrida iniciada. Pode apagar a tela.")}else toast("Sem a localização o app não consegue contar os km.")};
+window.auraRunPerm=ok=>{if(ok){render();toast("Corrida iniciada. Espere o GPS ficar bom antes de sair.")}else{const i=runInfo();toast(i.coarseOnly?"Precisa ser a localização precisa. Ajuste nas permissões do app.":"Sem a localização o app não consegue contar os km.");if(i.coarseOnly)try{AuraAndroid.openAppSettings()}catch(e){}}};
 function runPause(p){
-  if(nativeRun()){AuraAndroid.runPause(p)}
+  if(nativeRun()&&!isTread()){AuraAndroid.runPause(p)}
   else if(WR&&WR.paused!==p){if(p){WR.acc=wrElapsed()}else{WR.seg=Date.now();geoLast=null}WR.paused=p;LS.set("fa.runlive",WR)}
   armedFinish=false; render();
 }
 function runFinish(){
   let st;
-  if(nativeRun()){try{st=JSON.parse(AuraAndroid.runStop())}catch(e){st=null}}
+  const tread=isTread();
+  if(nativeRun()&&!tread){try{st=JSON.parse(AuraAndroid.runStop())}catch(e){st=null}}
   else{st=runNow();geoStop();WR=null;LS.del("fa.runlive")}
   armedFinish=false;
   if(!st||!st.ms){render();return}
   const km=+(st.m/1000).toFixed(2), sec=Math.round(st.ms/1000);
   const date=dayStr(new Date(st.started||Date.now()));
-  if(km<0.1){runManual={date,km:"",min:Math.floor(sec/60),s:sec%60};render();toast("O GPS não pegou a distância. Confira o km e salve.");return}
+  if(tread){runManual={date,km:"",min:Math.floor(sec/60),s:sec%60,tread:true};render();window.scrollTo(0,0);toast("Coloque os km que aparecem no painel da esteira.");return}
+  if(km<0.1){runManual={date,km:"",min:Math.floor(sec/60),s:sec%60,gpsFail:{fixes:st.fixes,used:st.used}};render();toast("O GPS não pegou a distância. Coloque o km e salve.");return}
   addRun({id:"r-"+Date.now(),date,km,sec,gps:true});
 }
 function addRun(r){
@@ -1013,48 +1029,72 @@ const fmtKm=k=>k.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFraction
 const clock=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${pad(m)}:${pad(x)}`};
 const paceTxt=spk=>{if(!isFinite(spk)||spk<=0)return "–";const t=Math.round(spk);return `${Math.floor(t/60)}'${pad(t%60)}"`};
 /* Plano sugerido: blocos de 4 semanas (30, 35, 40 min e semana leve), subindo 5 min a cada bloco. */
-function runSuggestion(){
-  const w=runs.length?Math.max(0,Math.floor(daysBetween(runs[0].date,dayStr(new Date()))/7)):0;
+function runSuggestion(at){
+  const w0=runs.length?Math.max(0,Math.floor(daysBetween(runs[0].date,dayStr(new Date()))/7)):0;
+  const w=at==null?w0:Math.floor(w0/4)*4+at;
   const block=Math.floor(w/4), wk=w%4, base=Math.min(45,30+5*block);
   const long=wk===3?base:Math.min(60,base+5*wk);
   const iv=["6x (1 min forte + 2 min leve)","6x (2 min forte + 2 min leve)","8x (2 min forte + 2 min leve)",null][wk];
-  return {week:w+1,long,iv,light:wk===3};
+  return {week:w+1,wk,long,iv,light:wk===3};
 }
 function runWeekKm(){const t=new Date(),mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));const m=dayStr(mon);return runs.filter(r=>r.date>=m).reduce((a,r)=>a+r.km,0)}
 function gpsTxt(st){
+  if(st.tread) return st.paused?"Pausado":"Esteira: no fim, coloque os km do painel";
   if(st.paused) return "Pausado";
-  if(st.fixAgo<0||st.fixAgo>15000) return "Procurando o GPS... fique em céu aberto";
-  return st.acc<=10?`GPS ótimo (±${Math.round(st.acc)} m)`:st.acc<=25?`GPS bom (±${Math.round(st.acc)} m)`:`GPS fraco (±${Math.round(st.acc)} m), esperando melhorar`;
+  if(st.gpsOn===false) return "A localização do celular está desligada";
+  const pts=st.fixes!=null?` · ${st.used||0} trechos contados`:"";
+  if(st.fixAgo<0||st.fixAgo>15000) return "Procurando o GPS... vá para um lugar aberto"+pts;
+  return (st.acc<=10?`GPS ótimo (±${Math.round(st.acc)} m)`:st.acc<=30?`GPS bom (±${Math.round(st.acc)} m)`:`GPS fraco (±${Math.round(st.acc)} m), esperando melhorar`)+pts;
 }
 function liveFill(){
   const st=runNow(); if(!st.active){stopRunTicker();return}
   const km=st.m/1000, set=(id,v)=>{const e=$("#"+id);if(e)e.textContent=v};
-  set("rTime",clock(st.ms/1000)); set("rKm",fmtKm(km)); set("rPace",km>=0.05?paceTxt(st.ms/1000/km):"–"); set("rGps",gpsTxt(st));
+  set("rTime",clock(st.ms/1000)); if(!st.tread){set("rKm",fmtKm(km)); set("rPace",km>=0.05?paceTxt(st.ms/1000/km):"–")} set("rGps",gpsTxt(st));
 }
 function startRunTicker(){if(!runTicker)runTicker=setInterval(()=>{if(tab!=="run"||W){stopRunTicker();return}liveFill()},1000)}
 function stopRunTicker(){clearInterval(runTicker);runTicker=null}
 function renderRun(){
   const st=runNow();
-  if(st.active&&!nativeRun()&&!st.paused) geoStart();
+  if(st.active&&!st.tread&&!nativeRun()&&!st.paused) geoStart();
+  const info=nativeRun()&&!st.active?runInfo():{gpsOn:true,battOk:true};
   const sg=runSuggestion();
   const list=[...runs].reverse().slice(0,30);
   const maxKm=runs.reduce((a,x)=>Math.max(a,x.km),0), longest=runs.reduce((a,x)=>Math.max(a,x.sec),0);
   const best=runs.filter(x=>x.km>=1).reduce((a,x)=>Math.min(a,x.sec/x.km),Infinity);
   const live=st.active?`<section class="card run-live">
-    <div class="eyebrow">${st.paused?"Corrida pausada":"Correndo"}</div>
+    <div class="eyebrow">${st.paused?"Corrida pausada":st.tread?"Correndo na esteira":"Correndo"}</div>
     <div class="run-time num" id="rTime">${clock(st.ms/1000)}</div>
-    <div class="run-nums"><div><b class="num" id="rKm">${fmtKm(st.m/1000)}</b><span>km</span></div><div><b class="num" id="rPace">${st.m>=50?paceTxt(st.ms/st.m):"–"}</b><span>ritmo /km</span></div></div>
+    ${st.tread?"":`<div class="run-nums"><div><b class="num" id="rKm">${fmtKm(st.m/1000)}</b><span>km</span></div><div><b class="num" id="rPace">${st.m>=50?paceTxt(st.ms/st.m):"–"}</b><span>ritmo /km</span></div></div>`}
     <div class="muted run-gps" id="rGps">${gpsTxt(st)}</div>
     <div class="row" style="margin-top:12px"><button class="btn ghost" style="flex:1" id="rPause">${st.paused?"Continuar":"Pausar"}</button><button class="btn ${armedFinish?"primary":"ghost"}" style="flex:1" id="rFin">${armedFinish?"Toque de novo":"Finalizar"}</button></div>
-    ${nativeRun()?`<p class="note" style="margin:10px 0 0">Pode apagar a tela e guardar o celular. O app continua contando.</p>`:`<p class="note" style="margin:10px 0 0">Na versão web, deixe a tela acesa e o app aberto para contar os km.</p>`}
-  </section>`:`<section class="card next">
-    <div class="eyebrow">Corrida sugerida · semana ${sg.week}</div>
-    <h2>${sg.light?"Semana leve: ":"Longão leve de "}${sg.long} min</h2>
-    <p class="muted" style="margin:4px 0 12px;font-size:13px">Ritmo de conversa. ${sg.iv?`Se der um segundo dia: ${sg.iv}.`:"Sem intervalado esta semana, só recuperar."} Nada de intervalado na véspera do treino de perna.</p>
-    <button class="btn primary block" id="rStart">Iniciar corrida</button>
+    ${st.tread?"":nativeRun()?`<p class="note" style="margin:10px 0 0">Espere aparecer "GPS bom" antes de sair. Depois pode apagar a tela e guardar o celular.</p>`:`<p class="note" style="margin:10px 0 0">Na versão web, deixe a tela acesa e o app aberto para contar os km.</p>`}
+  </section>`:`${!info.gpsOn?`<section class="card backup-due"><b>A localização do celular está desligada</b><p class="muted" style="margin:4px 0 10px;font-size:13px">Sem ela o app não consegue contar os km na rua.</p><button class="btn ghost block" id="gpsOn">Ligar localização</button></section>`:""}
+  ${!info.battOk?`<section class="card"><b>Deixe o app correr em segundo plano</b><p class="muted" style="margin:4px 0 10px;font-size:13px">Alguns celulares fecham o GPS com a tela apagada para economizar bateria. Libere o Farmando Aura da economia de bateria para não perder km.</p><button class="btn ghost block" id="battOk">Liberar</button></section>`:""}
+  <section class="card next">
+    <div class="eyebrow">Corrida desta semana · semana ${sg.week} do plano</div>
+    <h2>${sg.light?`Semana leve: ${sg.long} min fácil`:`Longão leve de ${sg.long} min`}</h2>
+    <div class="run-plan">
+      <div><b>Corrida 1 · longão leve</b><span>5 min caminhando rápido, ${sg.long} min correndo em ritmo de conversa, 5 min caminhando.</span></div>
+      ${sg.iv?`<div><b>Corrida 2 · intervalado (opcional)</b><span>10 min de trote leve, depois ${sg.iv}, e 5 min caminhando.</span></div>`:`<div><b>Sem intervalado</b><span>Semana de recuperar. Se tiver um segundo dia, faça só mais uma corrida leve curta.</span></div>`}
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" style="flex:2" id="rStart">Correr na rua</button><button class="btn ghost" style="flex:1" id="rTread">Esteira</button></div>
+  </section>
+  <section class="card run-guide">
+    <button class="exhead" id="guideT" aria-expanded="${runGuide}"><b>Como funciona o plano</b><span class="muted">${runGuide?"Fechar":"Ver"}</span></button>
+    ${runGuide?`<div class="run-plan">
+      <div><b>Objetivo</b><span>Condicionamento e perda de gordura, sem atrapalhar a musculação. Somar minutos de corrida toda semana é o que mais conta.</span></div>
+      <div><b>Ritmo de conversa</b><span>No longão, você consegue falar frases inteiras correndo. Se só sai uma palavra por vez, diminua. Deve parecer fácil, uns 6 de 10 de esforço.</span></div>
+      <div><b>Forte e leve no intervalado</b><span>No "forte", uns 8 de 10: dá pra falar no máximo duas palavras. No "leve", trote bem devagar ou caminhe até o fôlego voltar.</span></div>
+      <div><b>Quando correr</b><span>Com 1 dia por semana, faça só o longão. Com 2, longão e intervalado com pelo menos um dia entre eles. Nunca o intervalado na véspera do treino de perna (B ou D).</span></div>
+      <div><b>Blocos de 4 semanas</b><span>${[0,1,2,3].map(i=>{const x=runSuggestion(i);return `<i class="${i===sg.wk?"cur":""}">Semana ${i+1}: longão ${x.long} min${x.iv?` · ${x.iv}`:" · semana leve"}</i>`}).join("")}A cada bloco o longão sobe 5 min, até 60 min.</span></div>
+      <div><b>Rua ou esteira</b><span>Na rua o GPS conta os km sozinho. Na esteira ele não tem como medir, então o app marca o tempo e no fim você coloca os km do painel. Use 1% de inclinação pra ficar parecido com a rua.</span></div>
+      <div><b>Sinal de alerta</b><span>Dor que piora correndo ou que muda seu jeito de pisar: pare e descanse. Cansaço nas pernas é normal; dor pontual não.</span></div>
+    </div>`:""}
   </section>`;
   const man=runManual?`<section class="card ed">
-    <div class="row between"><div class="eyebrow">Registrar corrida</div><button class="linkbtn" id="mCancel">Cancelar</button></div>
+    <div class="row between"><div class="eyebrow">${runManual.tread?"Corrida na esteira":"Registrar corrida"}</div><button class="linkbtn" id="mCancel">Cancelar</button></div>
+    ${runManual.tread?`<p class="muted" style="margin:0;font-size:13px">Coloque a distância que aparece no painel da esteira.</p>`:""}
+    ${runManual.gpsFail?`<p class="muted" style="margin:0;font-size:13px">O GPS não conseguiu contar ${runManual.gpsFail.fixes?`(recebeu ${runManual.gpsFail.fixes} pontos, mas nenhum preciso o bastante)`:"(não recebeu nenhum ponto)"}. Isso acontece em lugar fechado ou com a localização desligada. Coloque a distância e salve.</p>`:""}
     <div class="tf"><label for="mDate">Data</label><input id="mDate" type="date" value="${runManual.date}" max="${dayStr(new Date())}"></div>
     <div class="tf"><label for="mKm">Distância (km)</label><input id="mKm" inputmode="decimal" placeholder="Ex.: 5,2" value="${runManual.km===""?"":fmt(runManual.km)}"></div>
     <div class="grid2"><div class="tf"><label for="mMin">Minutos</label><input id="mMin" inputmode="numeric" value="${runManual.min}"></div><div class="tf"><label for="mSec">Segundos</label><input id="mSec" inputmode="numeric" value="${runManual.s}"></div></div>
@@ -1062,7 +1102,7 @@ function renderRun(){
   </section>`:(st.active?"":`<button class="linkbtn" id="mOpen" style="align-self:center">Correu sem o app? Registrar manualmente</button>`);
   view.innerHTML=`
   <div class="eyebrow">Corrida</div>
-  ${live}${man}
+  ${runManual?man:live+man}
   ${runs.length?`<section class="card">
     <div class="eyebrow" style="margin-bottom:10px">Seus números</div>
     <div class="stats">
@@ -1074,10 +1114,14 @@ function renderRun(){
     <div class="row between" style="margin-top:8px;font-size:13px"><span class="muted">${runs.length} corrida${runs.length>1?"s":""} · ${fmtKm(runs.reduce((a,r)=>a+r.km,0))} km no total</span><span class="muted num">mais longa ${clock(longest)}</span></div>
   </section>
   <div class="eyebrow">Histórico</div>
-  <div class="hist">${list.map(r=>{const d=parseDay(r.date);return `<div class="item"><b class="l run-l num">${fmt(+r.km.toFixed(1))}<small>km</small></b><div><b>${d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"})}</b><div class="muted num" style="font-size:12px">${fmtKm(r.km)} km · ${clock(r.sec)} · ${paceTxt(r.sec/r.km)}/km${r.gps?"":" · manual"}</div></div><button class="del ${armedRunDel===r.id?"arm":""}" data-rdel="${r.id}">${armedRunDel===r.id?"Apagar?":"Apagar"}</button></div>`}).join("")}</div>`
-  :(st.active?"":`<p class="note">Toque em Iniciar corrida e o app conta os km pelo GPS, o tempo e o seu ritmo. As corridas também acendem o foguinho da ofensiva.</p>`)}`;
+  <div class="hist">${list.map(r=>{const d=parseDay(r.date);return `<div class="item"><b class="l run-l num">${fmt(+r.km.toFixed(1))}<small>km</small></b><div><b>${d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"})}</b><div class="muted num" style="font-size:12px">${fmtKm(r.km)} km · ${clock(r.sec)} · ${paceTxt(r.sec/r.km)}/km${r.gps?"":r.tread?" · esteira":" · manual"}</div></div><button class="del ${armedRunDel===r.id?"arm":""}" data-rdel="${r.id}">${armedRunDel===r.id?"Apagar?":"Apagar"}</button></div>`}).join("")}</div>`
+  :(st.active?"":`<p class="note">Na rua, o app conta os km pelo GPS, o tempo e o seu ritmo. Na esteira, marca o tempo e você coloca os km do painel no fim. As corridas também acendem o foguinho da ofensiva.</p>`)}`;
   const on=(id,f)=>{const e=$("#"+id);if(e)e.onclick=f};
-  on("rStart",runStart);
+  on("rStart",()=>runStart("rua"));
+  on("rTread",()=>runStart("esteira"));
+  on("guideT",()=>{runGuide=!runGuide;render()});
+  on("gpsOn",()=>{try{AuraAndroid.openLocationSettings()}catch(e){}});
+  on("battOk",()=>{try{AuraAndroid.openBatterySettings()}catch(e){}});
   on("rPause",()=>runPause(!st.paused));
   on("rFin",()=>{if(!armedFinish){armedFinish=true;render();setTimeout(()=>{if(armedFinish){armedFinish=false;if(tab==="run"&&!W)render()}},3000);return}runFinish()});
   on("mOpen",()=>{runManual={date:dayStr(new Date()),km:"",min:"",s:""};render()});
@@ -1088,7 +1132,7 @@ function renderRun(){
     const date=$("#mDate").value||dayStr(new Date());
     if(!(km>0)){toast("Coloque a distância em km.");return}
     if(!(sec>0)){toast("Coloque o tempo da corrida.");return}
-    addRun({id:"r-"+Date.now(),date,km:+km.toFixed(2),sec,gps:false});
+    addRun({id:"r-"+Date.now(),date,km:+km.toFixed(2),sec,gps:false,...(runManual&&runManual.tread?{tread:true}:{})});
   });
   view.querySelectorAll("[data-rdel]").forEach(b=>b.onclick=()=>{const id=b.dataset.rdel;if(armedRunDel!==id){armedRunDel=id;render();setTimeout(()=>{if(armedRunDel===id){armedRunDel=null;if(tab==="run"&&!W)render()}},3000);return}armedRunDel=null;runs=runs.filter(r=>r.id!==id);saveRuns();toast("Corrida apagada.");render()});
   if(st.active) startRunTicker(); else stopRunTicker();
