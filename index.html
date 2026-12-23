@@ -1304,6 +1304,7 @@ const FOODS={
   iogpro:{n:"Iogurte proteico",un:["pote de iogurte proteico (~15 g de proteína)","potes de iogurte proteico (~15 g de proteína)"],p:15,c:8,g:0,min:1,max:2},
   iogurte:{n:"Iogurte natural desnatado",p:4,c:6,g:.2,step:10},
   leite:{n:"Leite desnatado",ml:true,p:3.3,c:5,g:.1,step:50},
+  leitei:{n:"Leite integral",ml:true,p:3.2,c:4.7,g:3.3,step:50},
   arroz:{n:"Arroz branco cozido",p:2.5,c:28,g:.2,step:10},
   macarrao:{n:"Macarrão cozido",p:5,c:30,g:.9,step:10},
   batata:{n:"Batata-doce cozida",p:.6,c:18.4,g:.1,step:10},
@@ -1318,6 +1319,7 @@ const FOODS={
   uva:{n:"Uva",p:.7,c:14,g:.2},
   mussarela:{n:"Queijo mussarela",un:["fatia de mussarela","fatias de mussarela"],p:4.5,c:.6,g:4.5},
   manteiga:{n:"Manteiga",p:0,c:0,g:82},
+  creatina:{n:"Creatina",p:0,c:0,g:0},
   maca:{n:"Maçã",un:["maçã","maçãs"],p:.4,c:20,g:.2},
   amendoim:{n:"Pasta de amendoim",p:25,c:20,g:50},
   azeite:{n:"Azeite",p:0,c:0,g:100}
@@ -1330,9 +1332,11 @@ const MEALS4=[
   {k:"jantar",n:"Jantar",pr:["carne","frango","patinho","tilapia"],cb:["arroz","batata","macarrao","cuscuz"],fx:[["feijao",100,"1 concha"]],veg:true,oil:true,ps:.25,cs:.23}
 ];
 const MEALS5=[
-  {...MEALS4[0],ps:.22,cs:.22},
-  {k:"lanchem",n:"Lanche da manhã",pr:["iogpro","whey","ovo"],cb:["banana","maca","aveia"],ps:.1,cs:.08},
-  {...MEALS4[1],ps:.26,cs:.28},{...MEALS4[2],ps:.16,cs:.14},{...MEALS4[3],ps:.26,cs:.28}
+  {...MEALS4[0],fx:[...MEALS4[0].fx,["creatina",5,"5 g (1 colher de chá)"]],pmax:2,cmax:1,ps:.16,cs:.1},
+  {k:"lanchem",n:"Lanche da manhã",pr:["iogpro","whey","ovo"],cb:["banana","maca","aveia"],ps:.11,cs:.07},
+  {...MEALS4[1],ps:.26,cs:.3},
+  {k:"shake",n:"Lanche da tarde (vitamina)",pr:["whey","iogpro"],cb:["aveia","banana"],fx:[["leitei",300],["banana",1]],pmin:1,pmax:1,ps:.2,cs:.23,note:"Bata tudo no liquidificador. Dá para beber no caminho da academia."},
+  {...MEALS4[3],ps:.27,cs:.3}
 ];
 const ACTS=[{v:1.45,n:"Parado",d:"Trabalho sentado, anda pouco"},{v:1.6,n:"Moderado",d:"Em pé parte do dia ou anda bastante"},{v:1.75,n:"Ativo",d:"Trabalho físico ou muitos passos"}];
 const GOALS=[{v:"lean",n:"Ganho limpo",kcal:250,d:"Ganhar uns 0,25 a 0,5% do peso por semana, com pouca gordura"},{v:"fast",n:"Ganho rápido",kcal:450,d:"Mais massa, aceitando um pouco de gordura"},{v:"recomp",n:"Recomposição",kcal:0,d:"Manter o peso, perder gordura e ganhar músculo devagar"}];
@@ -1368,10 +1372,10 @@ function buildMenu(d,t){
     const unitQ=id=>FOODS[id].un?1:100;
     // A fonte de proteína cobre a meta da refeição. A proteína que vem do carbo (arroz, pão, aveia)
     // fica de bônus e entra no lugar de parte do carbo, para as calorias fecharem.
-    let qp=fRound(pid,P/pu.p*unitQ(pid));
+    let qp=fRound(pid,P/pu.p*unitQ(pid)); if(m.pmax) qp=Math.min(qp,m.pmax*(FOODS[pid].un?1:100)); if(m.pmin) qp=Math.max(qp,m.pmin*(FOODS[pid].un?1:100));
     const Cr=Math.max(0,C-fMac(pid,qp).c); let y=Cr/cu.c;
     for(let i=0;i<6;i++) y=Math.max(0,(Cr-cu.p*y)/cu.c);
-    let qc=fRound(cid,y*unitQ(cid));
+    let qc=fRound(cid,y*unitQ(cid)); if(m.cmax) qc=Math.min(qc,m.cmax*(FOODS[cid].un?1:100));
     return {...m,pid,cid,items:[{id:pid,q:qp,swap:"p"},{id:cid,q:qc,swap:"c"},...items]};
   });
   // azeite para chegar perto da meta de gordura, dividido entre almoço e jantar (0 a 2 colheres de sopa cada)
@@ -1405,7 +1409,7 @@ function renderDiet(){
   ${meals.map(m=>`<section class="card meal">
     <div class="row between"><h2 style="font-size:18px;font-weight:800">${esc(m.n)}</h2><span class="muted num" style="font-size:12px">${fmt(Math.round((m.mac.p*4+m.mac.c*4+m.mac.g*9)/10)*10)} kcal · ${fmt(Math.round(m.mac.p))} g prot.</span></div>
     <div class="foods">${m.items.map(it=>`<div class="food"><span>${foodLine(it)}</span>${it.swap?`<button class="mini" data-swap="${m.k}|${it.swap}" aria-label="Trocar ${esc(FOODS[it.id].n)}">Trocar</button>`:""}</div>`).join("")}
-    ${m.veg?`<div class="food"><span class="muted">Salada e legumes à vontade</span></div>`:""}</div>
+    ${m.veg?`<div class="food"><span class="muted">Salada e legumes à vontade</span></div>`:""}${m.note?`<div class="food"><span class="muted">${esc(m.note)}</span></div>`:""}</div>
   </section>`).join("")}
   <section class="card" style="font-size:14px">
     <b>O peso não andou?</b>
@@ -1418,7 +1422,7 @@ function renderDiet(){
       <li>Bata a proteína todo dia. É o que mais pesa para crescer. Por isso, não pule os lanches.</li>
       <li>Troque o refrigerante por água ou a versão zero. São calorias que não ajudam o músculo.</li>
       <li>Coma carboidrato 1 a 3 horas antes do treino para ter força na carga.</li>
-      <li>Creatina 3 a 5 g por dia, todo dia, em qualquer horário.</li>
+      <li>Creatina 3 a 5 g por dia, todo dia, mesmo sem treino. O horário não importa; no cardápio ela está no café para não esquecer.</li>
       <li>Água: uns 35 ml por kg (${fmt(Math.round(DIET.weight*.035*10)/10)} L para você).</li>
       <li>Durma de 7 a 9 horas. O músculo cresce no descanso.</li>
     </ul>
@@ -1430,7 +1434,7 @@ function renderDiet(){
   $("#dietedit").onclick=()=>{dietEdit=true;dietDraft=null;render();window.scrollTo(0,0)};
 }
 function renderDietForm(){
-  const d=dietDraft||(dietDraft=DIET?{...DIET}:{sex:"m",weight:70,height:176,age:24,act:1.6,goal:"lean",meals:5});
+  const d=dietDraft||(dietDraft=DIET?{...DIET}:{sex:"m",weight:70,height:176,age:24,act:1.6,goal:"recomp",meals:5});
   const segBtns=(attr,opts,cur)=>opts.map(o=>`<button data-${attr}="${o.v}" aria-pressed="${String(o.v)===String(cur)}">${o.n}</button>`).join("");
   const act=ACTS.find(a=>a.v===d.act)||ACTS[1], goal=GOALS.find(g=>g.v===d.goal)||GOALS[0];
   view.innerHTML=`
