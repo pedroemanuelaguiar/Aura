@@ -17,12 +17,12 @@ def nodes():
 def tap(rx,scroll=0,must=True):
     for k in range(scroll+3):
         for t,b in nodes():
-            if re.fullmatch(rx,t.strip(),re.I) and b[2]>b[0] and b[3]-b[1]>8:
+            if re.fullmatch(rx,t.strip(),re.I) and b[2]>b[0] and b[3]-b[1]>8 and (not scroll or b[3]<H*.8):
                 sh(f'input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}'); print('tap',t); time.sleep(3); return True
         if scroll: sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300')
         time.sleep(2)
     shot('faltou'); print('NAO ACHOU',rx,[t for t,_ in nodes() if t][:60])
-    if must: sys.exit(1)
+    if must: print(subprocess.run('adb logcat -d | grep -iE "farmandoaura|AndroidRuntime|chromium" | tail -40',shell=True,capture_output=True,text=True).stdout); sys.exit(1)
 def texts(): return [t for t,_ in nodes() if t]
 def ls(): return sh('ls -la /sdcard/Download/')
 def start():
@@ -30,13 +30,13 @@ def start():
 W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]); print(W,H)
 sh('settings put global window_animation_scale 0')
 print('API',sh('getprop ro.build.version.sdk'))
-print('=== VERSAO 13 (atual)'); adb('install','old.apk'); start(); shot('v13')
+print('=== VERSAO 13 (atual)'); adb('install','old.apk'); start()
 tap('Plano'); tap('Exportar backup',30); shot('v13-export'); print([t for t in texts() if 'ackup' in t]); print(ls())
 sh('rm -f /sdcard/Download/farmando*')
 print('=== ATUALIZACAO por cima'); r=adb('install','-r','new.apk'); assert 'Success' in r.stdout
-start(); tap('Plano'); tap('Exportar backup',30); shot('salvar'); 
+start(); tap('Plano'); tap('Enviar backup',30); time.sleep(3); print('ENVIAR:',texts()[:25]); shot('enviar'); sh('input keyevent 4'); time.sleep(3)
+print('DADOS MANTIDOS:',[t for t in texts() if 'ltimo backup' in t]); tap('Exportar backup',30); time.sleep(4); print('SALVAR:',texts()[:25])
 t=sh("dumpsys activity activities | grep -iE 'ResumedActivity'"); print(t)
 tap('save|salvar'); time.sleep(1); shot('salvo'); print([t for t in texts() if 'ackup' in t]); print(ls())
 c=sh('cat /sdcard/Download/farmando*.json'); d=json.loads(c); print('JSON OK',list(d),len(c)); assert d['app']=='farmando-aura'
-tap('Enviar backup',30); shot('enviar'); print(texts()[:30]); print(sh("dumpsys activity activities | grep -iE 'ResumedActivity'"))
 print(subprocess.run('adb logcat -d | grep -iE "FATAL|farmandoaura.*(Exception|denial)" | tail -20',shell=True,capture_output=True,text=True).stdout)

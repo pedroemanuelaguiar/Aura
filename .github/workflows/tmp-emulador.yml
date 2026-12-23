@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17"}
       - run: |
-          bash build-apk.sh 14 && mv farmando-aura.apk new.apk
+          bash build-apk.sh 99 && mv farmando-aura.apk new.apk
           curl -fsSL -o old.apk https://github.com/pedroemanuelaguiar/aura/releases/latest/download/farmando-aura.apk
           mkdir shots
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -26,6 +26,7 @@ jobs:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
+          profile: pixel_6
           disable-animations: true
           script: python3 -u .github/tmp/t.py
       - if: always()
