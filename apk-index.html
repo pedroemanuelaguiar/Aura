@@ -95,11 +95,19 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .daybtn span{font-size:11px;color:var(--muted);text-align:center}
 .daybtn.sug{box-shadow:inset 0 0 0 2px var(--flame-2)}
 
-/* heat calendar */
-.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:4px;margin-top:10px}
-.heat i{aspect-ratio:1;border-radius:4px;background:var(--surface-2);max-width:100%}
-.heat i.on{background:var(--flame)}
-.heat i.fut{background:transparent}
+/* month calendar */
+.cal-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}
+.cal-head h3{font-size:17px;font-weight:800}
+.cal-nav{height:44px;border-radius:12px;background:var(--surface-2);font-size:22px;font-weight:700;line-height:1}
+.cal-nav:disabled{opacity:.3;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}
+.cal b{font-size:11px;font-weight:700;color:var(--muted);text-align:center}
+.cal div{height:44px;border-radius:10px;background:var(--surface-2);color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:600;line-height:1.1}
+.cal div small{font-size:11px;font-weight:800}
+.cal div.on{background:var(--flame);color:#1a0d06;font-weight:800}
+.cal div.fut{background:transparent}
+.cal div.today{outline:2px solid var(--fg);outline-offset:1px}
+.cal-key{margin-top:12px;font-size:12px}
 
 /* tabs */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -450,6 +458,37 @@ function render(){
   else renderPlan();
 }
 
+/* ============ CALENDÁRIO DO MÊS ============ */
+const MONTHS=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+let calBack=0; // quantos meses atrás o calendário está mostrando
+function renderCalendar(){
+  const now=new Date(), today=dayStr(now);
+  const did={}; // dia -> letras dos treinos e/ou "km"
+  const mark=(ds,m)=>{const l=did[ds]=did[ds]||[];if(!l.includes(m))l.push(m)};
+  sessions.forEach(s=>mark(s.date.slice(0,10),s.day||"✓"));
+  runs.forEach(r=>mark(r.date,"km"));
+  const oldest=Object.keys(did).sort()[0]||today;
+  const maxBack=Math.max(0,(now.getFullYear()-+oldest.slice(0,4))*12+now.getMonth()+1-+oldest.slice(5,7));
+  calBack=Math.min(calBack,maxBack);
+  const first=new Date(now.getFullYear(),now.getMonth()-calBack,1), y=first.getFullYear(), m=first.getMonth();
+  const total=new Date(y,m+1,0).getDate();
+  let cells=["seg","ter","qua","qui","sex","sáb","dom"].map(d=>`<b>${d}</b>`).join(""), count=0;
+  for(let n=1;n<=total;n++){
+    const ds=dayStr(new Date(y,m,n)), l=did[ds];
+    if(l) count++;
+    const cls=[l?"on":ds>today?"fut":"",ds===today?"today":""].join(" ").trim();
+    cells+=`<div class="${cls}"${n===1?` style="grid-column-start:${(first.getDay()+6)%7+1}"`:""}><span class="num">${n}</span>${l?`<small>${l.map(esc).join("+")}</small>`:""}</div>`;
+  }
+  const box=$("#cal");
+  box.innerHTML=`<div class="cal-head"><button class="cal-nav" id="calPrev" aria-label="Mês anterior" ${calBack>=maxBack?"disabled":""}>‹</button>
+      <div><h3>${MONTHS[m]} ${y}</h3><div class="muted num" style="font-size:12px">${count===1?"1 dia treinado":`${count} dias treinados`}</div></div>
+      <button class="cal-nav" id="calNext" aria-label="Próximo mês" ${calBack?"":"disabled"}>›</button></div>
+    <div class="cal">${cells}</div>
+    <div class="cal-key muted">Dia colorido = treinou. A letra é o treino feito${runs.length?" e km é corrida":""}. O contorno marca hoje.</div>`;
+  $("#calPrev").onclick=()=>{calBack++;renderCalendar()};
+  $("#calNext").onclick=()=>{calBack--;renderCalendar()};
+}
+
 /* ============ HOME ============ */
 function renderHome(st){
   const nd=nextDay(), today=new Date();
@@ -460,12 +499,6 @@ function renderHome(st){
     week+=`<div class="wd ${ds===dayStr(today)?"today":""}"><b>${labels[i]}</b><i class="${done?"done":""}">${done?smallFlame:""}</i></div>`}
   const weekCount=[...new Set(sessions.map(s=>s.date.slice(0,10)))].filter(d=>parseDay(d)>=monday).length;
   const weekRuns=runs.filter(r=>parseDay(r.date)>=monday).length;
-
-  // heat: últimas 12 semanas
-  const start=new Date(monday); start.setDate(monday.getDate()-7*11);
-  let heat="";
-  for(let i=0;i<84;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=dayStr(d);const fut=d>today;
-    heat+=`<i class="${fut?"fut":st.set.has(ds)?"on":""}" title="${ds}"></i>`}
 
   let status;
   if(!sessions.length&&!runs.length) status="Faça o primeiro treino e acenda o foguinho.";
@@ -511,11 +544,9 @@ function renderHome(st){
     <div class="days">${ORDER.map(d=>`<button class="daybtn ${d===nd?"sug":""}" data-start="${d}"><b>${d}</b><span>${esc(PLAN[d].name).replace(" · ","<br>")}</span></button>`).join("")}</div>
   </section>
 
-  <section class="card">
-    <div class="row between"><div class="eyebrow">Últimas 12 semanas</div><span class="muted num" style="font-size:12px">${st.set.size} dias treinados</span></div>
-    <div class="heat">${heat}</div>
-  </section>
+  <section class="card" id="cal"></section>
   `;
+  renderCalendar();
   view.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>startWorkout(b.dataset.start));
   const bk=$("#bk"); if(bk) bk.onclick=exportBackup;
   const up=$("#upd"); if(up) up.onclick=startUpdate;
