@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
@@ -34,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1;
+    static final int RUN_PERMISSION = 3;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     static MainActivity current;
@@ -135,6 +137,15 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != RUN_PERMISSION || web == null) return;
+        boolean ok = RunService.hasPermission(this);
+        if (ok) RunService.start(this);
+        web.evaluateJavascript("window.auraRunPerm&&auraRunPerm(" + ok + ")", null);
+    }
+
+    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != PICK_FILE || fileCallback == null) return;
@@ -171,6 +182,79 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void restState(String json) {
             RestService.update(ctx, json);
+        }
+
+        /** Corrida com GPS. Devolve "ok" ou "perm" (pediu a permissão de localização; o resultado volta em auraRunPerm). */
+        @JavascriptInterface
+        public String runStart() {
+            if (!RunService.hasPermission(ctx)) {
+                act.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        String[] perms = Build.VERSION.SDK_INT >= 33
+                                ? new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS}
+                                : new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
+                        act.requestPermissions(perms, RUN_PERMISSION);
+                    }
+                });
+                return "perm";
+            }
+            if (Build.VERSION.SDK_INT >= 33
+                    && act.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                act.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() { act.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2); }
+                });
+            }
+            RunService.start(ctx);
+            return "ok";
+        }
+
+        /** Situação do aparelho para a corrida: localização ligada, permissão precisa e economia de bateria. */
+        @JavascriptInterface
+        public String runInfo() {
+            boolean fine = RunService.hasPermission(ctx);
+            boolean coarse = ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            boolean batt = true;
+            try {
+                PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                if (pm != null) batt = pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+            } catch (Exception ignored) {}
+            return "{\"gpsOn\":" + RunService.gpsOn(ctx) + ",\"fine\":" + fine + ",\"coarseOnly\":" + (coarse && !fine) + ",\"battOk\":" + batt + "}";
+        }
+
+        @JavascriptInterface
+        public void openLocationSettings() {
+            try { act.startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)); } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void openAppSettings() {
+            try { act.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.getPackageName()))); } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void openBatterySettings() {
+            try {
+                act.startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.getPackageName())));
+            } catch (Exception e) {
+                try { act.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception ignored) {}
+            }
+        }
+
+        @JavascriptInterface
+        public void runPause(boolean pause) { RunService.pause(ctx, pause); }
+
+        @JavascriptInterface
+        public String runStop() { return RunService.stop(ctx); }
+
+        @JavascriptInterface
+        public String runState() {
+            // Se o celular matou o serviço no meio da corrida, religa.
+            if (RunService.prefs(ctx).getBoolean("active", false) && !RunService.isRunning() && RunService.hasPermission(ctx)) {
+                try { RunService.launch(ctx); } catch (Exception ignored) {}
+            }
+            return RunService.stateJson(ctx);
         }
 
         @JavascriptInterface

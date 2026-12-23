@@ -103,7 +103,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 
 /* tabs */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-nav.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
 nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border-radius:12px;font-size:12px;font-weight:700;color:var(--muted)}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button[aria-current="page"]{color:var(--fg);background:var(--surface)}
@@ -154,6 +154,20 @@ nav.tabs button[aria-current="page"]{color:var(--fg);background:var(--surface)}
 .stats b{display:block;font-family:var(--display);font-size:22px;font-weight:400}
 .stats span{font-size:11px;color:var(--muted);font-weight:600}
 .hist{display:grid;gap:8px}
+.hist .item b.run-l{font-size:20px;line-height:1}.hist .item b.run-l small{display:block;font-family:var(--body,inherit);font-size:10px;color:var(--muted);font-weight:700}
+.run-live{text-align:center}
+.run-time{font-family:var(--display);font-size:72px;line-height:1.05;margin-top:6px}
+.run-nums{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.run-nums div{background:var(--surface-2);border-radius:12px;padding:10px}
+.run-nums b{display:block;font-family:var(--display);font-size:34px;font-weight:400}
+.run-nums span{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.1em}
+.run-gps{font-size:12px;margin-top:10px}
+.run-plan{display:grid;gap:10px;margin-top:10px;font-size:13px}
+.run-plan div{display:grid;gap:2px}
+.run-plan span{color:var(--muted)}
+.run-plan i{display:block;font-style:normal;padding:2px 0}
+.run-plan i.cur{color:var(--fg);font-weight:700}
+.run-guide .exhead{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:15px}
 .hist .item{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;background:var(--surface);border-radius:14px;padding:10px 12px}
 .hist .item b.l{font-family:var(--display);font-size:26px;font-weight:400;text-align:center}
 .del{font-size:12px;font-weight:700;color:var(--muted);padding:6px 8px;border-radius:8px}
@@ -273,6 +287,8 @@ nav.tabs button[aria-current="page"] svg{transform:translateY(-2px) scale(1.08)}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Treino</button>
     <button data-tab="progress">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16l4-5 4 3 6-8"/><path d="M15 6h4v4"/></svg>Progresso</button>
+    <button data-tab="run">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="2"/><path d="M6 20l3.5-5 3 2.5V22M9 11l3-3.5 3 2.5 3 1.5M12 7.5l-1.5 5.5"/></svg>Corrida</button>
     <button data-tab="plan">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Plano</button>
     <button data-tab="diet">
@@ -319,10 +335,10 @@ const DEFAULT_PLAN = {
     {id:"triceps-polia",name:"Tríceps na polia",sets:2,min:10,max:12,rest:75,step:1,unit:"placa"}]},
   B:{name:"Inferior · Força", focus:"Base pesada de pernas", ex:[
     {id:"agachamento",name:"Agachamento livre ou Smith",sets:3,min:6,max:8,rest:180,step:5},
-    {id:"stiff",name:"Stiff",sets:3,min:8,max:10,rest:150,step:2.5},
     {id:"leg-press",name:"Leg press",sets:2,min:10,max:12,rest:120,step:10},
+    {id:"stiff",name:"Stiff com barra",sets:3,min:10,max:12,rest:120,step:2.5},
     {id:"mesa-flexora",name:"Mesa flexora",sets:2,min:10,max:12,rest:90,step:2.5},
-    {id:"panturrilha-pe",name:"Panturrilha em pé",sets:3,min:10,max:15,rest:60,step:5}]},
+    {id:"panturrilha-sentada",name:"Panturrilha sentada",sets:3,min:10,max:15,rest:60,step:5}]},
   C:{name:"Superior · Volume", focus:"Mais reps, mais pump", ex:[
     {id:"supino-inclinado-halter",name:"Supino inclinado com halteres",sets:3,min:8,max:12,rest:120,step:2},
     {id:"remada-baixa",name:"Remada baixa",sets:3,min:10,max:12,rest:90,step:1,unit:"placa"},
@@ -334,7 +350,7 @@ const DEFAULT_PLAN = {
     {id:"bulgaro",name:"Afundo ou búlgaro (por perna)",sets:3,min:8,max:12,rest:90,step:2},
     {id:"extensora",name:"Cadeira extensora",sets:3,min:12,max:15,rest:75,step:2.5},
     {id:"flexora-sentada",name:"Flexora sentada",sets:3,min:10,max:12,rest:75,step:2.5},
-    {id:"elevacao-pelvica",name:"Elevação pélvica",sets:2,min:10,max:12,rest:90,step:5},
+    {id:"leg-press-pes-altos",name:"Leg press com pés altos",sets:2,min:10,max:12,rest:90,step:10},
     {id:"panturrilha-sentada",name:"Panturrilha sentada",sets:3,min:12,max:15,rest:60,step:5},
     {id:"abdominal",name:"Abdominal",sets:3,min:12,max:15,rest:45,step:2.5}]}
 };
@@ -409,7 +425,7 @@ function exUnitNow(id){if(EX_INDEX[id])return unitOf(EX_INDEX[id]);for(let i=ses
 /* Ofensiva: dias de descanso não quebram, desde que não passem de 2 seguidos (até 3 dias entre treinos). */
 const MAX_GAP = 3;
 function streakInfo(){
-  const days=[...new Set(sessions.map(s=>s.date.slice(0,10)))].sort();
+  const days=[...new Set(sessions.map(s=>s.date.slice(0,10)).concat(runs.map(r=>r.date)))].sort();
   const today=dayStr(new Date());
   if(!days.length) return {days:0,alive:false,workouts:0,set:new Set()};
   const last=days[days.length-1];
@@ -445,6 +461,7 @@ function render(){
   if(W){ renderWorkout(); return }
   if(tab==="home") renderHome(st);
   else if(tab==="progress") renderProgress();
+  else if(tab==="run") renderRun();
   else if(tab==="diet") renderDiet();
   else renderPlan();
 }
@@ -457,7 +474,8 @@ function renderHome(st){
   let week="";
   for(let i=0;i<7;i++){const d=new Date(monday);d.setDate(monday.getDate()+i);const ds=dayStr(d);const done=st.set.has(ds);
     week+=`<div class="wd ${ds===dayStr(today)?"today":""}"><b>${labels[i]}</b><i class="${done?"done":""}">${done?smallFlame:""}</i></div>`}
-  const weekCount=[...st.set].filter(d=>parseDay(d)>=monday).length;
+  const weekCount=[...new Set(sessions.map(s=>s.date.slice(0,10)))].filter(d=>parseDay(d)>=monday).length;
+  const weekRuns=runs.filter(r=>parseDay(r.date)>=monday).length;
 
   // heat: últimas 12 semanas
   const start=new Date(monday); start.setDate(monday.getDate()-7*11);
@@ -466,7 +484,7 @@ function renderHome(st){
     heat+=`<i class="${fut?"fut":st.set.has(ds)?"on":""}" title="${ds}"></i>`}
 
   let status;
-  if(!sessions.length) status="Faça o primeiro treino e acenda o foguinho.";
+  if(!sessions.length&&!runs.length) status="Faça o primeiro treino e acenda o foguinho.";
   else if(!st.alive) status="A ofensiva apagou. Um treino hoje acende de novo.";
   else if(st.trainedToday) status="Treino de hoje feito. Foguinho garantido.";
   else{const left=MAX_GAP-daysBetween(st.last,dayStr(today)); status = left<=0?"Último dia para manter a ofensiva. Bora hoje!":`Descanso liberado. A ofensiva aguenta mais ${left} dia${left>1?"s":""} sem treino.`}
@@ -493,7 +511,7 @@ function renderHome(st){
       </div>
     </div>
     <div class="week">${week}</div>
-    <div class="row between" style="margin-top:12px;font-size:13px"><span class="muted">Meta da semana</span><b class="num">${weekCount} / 4 treinos</b></div>
+    <div class="row between" style="margin-top:12px;font-size:13px"><span class="muted">Meta da semana</span><b class="num">${weekCount} / 4 treinos${weekRuns?` · ${weekRuns} corrida${weekRuns>1?"s":""}`:""}</b></div>
   </section>
 
   <section class="card next">
@@ -524,6 +542,24 @@ function renderHome(st){
 let W = LS.get("fa.workout",null);
 let restTimer=null, wakeLock=null, audioCtx=null;
 const saveW=()=>W?LS.set("fa.workout",W):LS.del("fa.workout");
+/* Panturrilha em pé virou panturrilha sentada: junta o histórico no mesmo exercício para a progressão seguir. */
+const CALF_OLD="panturrilha-pe", CALF_NEW="panturrilha-sentada";
+function fixCalfSessions(list){let ch=false;(list||[]).forEach(s=>{if(!s||!s.log||!s.log[CALF_OLD])return;
+  s.log[CALF_NEW]=(s.log[CALF_NEW]||[]).concat(s.log[CALF_OLD]);delete s.log[CALF_OLD];
+  if(s.units){if(s.units[CALF_OLD]&&!s.units[CALF_NEW])s.units[CALF_NEW]=s.units[CALF_OLD];delete s.units[CALF_OLD]}
+  if(s.names){s.names[CALF_NEW]="Panturrilha sentada";delete s.names[CALF_OLD]}ch=true});return ch}
+/* Stiff vira stiff com barra em 10-12 reps (carga leve, para aprender o movimento) e a elevação pélvica vira leg press com pés altos. O histórico antigo continua salvo. */
+function fixPosteriorPlan(plan){let ch=false;const b=plan&&plan.B&&plan.B.ex,d=plan&&plan.D&&plan.D.ex;
+  if(b){const s=b.find(e=>e.id==="stiff");if(s&&s.name==="Stiff"){Object.assign(s,{name:"Stiff com barra",min:10,max:12,rest:120,step:2.5});ch=true}}
+  if(d){const i=d.findIndex(e=>e.id==="elevacao-pelvica");if(i>=0&&!d.some(e=>e.id==="leg-press-pes-altos")){d[i]={id:"leg-press-pes-altos",name:"Leg press com pés altos",sets:2,min:10,max:12,rest:90,step:10};ch=true}}
+  return ch}
+function fixCalfPlan(plan){let ch=false;ORDER.forEach(d=>{const ex=plan&&plan[d]&&plan[d].ex;if(!ex)return;ex.forEach((e,i)=>{if(e.id===CALF_OLD){ex[i]={...e,id:CALF_NEW,name:"Panturrilha sentada"};ch=true}})});return ch}
+(function(){
+  if(fixCalfSessions(sessions))LS.set("fa.sessions",sessions);
+  if(fixCalfPlan(PLAN)){indexPlan();LS.set("fa.plan",PLAN)}
+  if(!LS.get("fa.mig.posterior1",false)){if(fixPosteriorPlan(PLAN)){indexPlan();LS.set("fa.plan",PLAN)}LS.set("fa.mig.posterior1",true)}
+  if(W&&W.ex){let ch=fixCalfPlan({[W.day]:{ex:W.ex}});if(W.log&&W.log[CALF_OLD]){fixCalfSessions([W]);ch=true}if(ch)saveW()}
+})();
 
 function startWorkout(day){
   W={day,dayName:PLAN[day].name,ex:clone(PLAN[day].ex),exIdx:0,log:{},startedAt:new Date().toISOString(),rest:null,celebrated:{}};
@@ -801,7 +837,7 @@ function streakPop(days){
 
 /* ============ PROGRESSO ============ */
 const MUSCLES={peito:"Peito",costas:"Costas",ombros:"Ombros",biceps:"Bíceps",triceps:"Tríceps",abdomen:"Abdômen",quadriceps:"Quadríceps",posterior:"Posterior de coxa",gluteos:"Glúteos",panturrilha:"Panturrilha",outros:"Outros"};
-const MUSCLE_BY_ID={"supino-reto":"peito","remada-curvada":"costas","desenv-halter":"ombros","puxada-frontal":"costas","rosca-direta":"biceps","triceps-polia":"triceps","agachamento":"quadriceps","stiff":"posterior","leg-press":"quadriceps","mesa-flexora":"posterior","panturrilha-pe":"panturrilha","supino-inclinado-halter":"peito","remada-baixa":"costas","elevacao-lateral":"ombros","crucifixo":"peito","rosca-martelo":"biceps","triceps-frances":"triceps","bulgaro":"quadriceps","extensora":"quadriceps","flexora-sentada":"posterior","elevacao-pelvica":"gluteos","panturrilha-sentada":"panturrilha","abdominal":"abdomen"};
+const MUSCLE_BY_ID={"leg-press-pes-altos":"gluteos","supino-reto":"peito","remada-curvada":"costas","desenv-halter":"ombros","puxada-frontal":"costas","rosca-direta":"biceps","triceps-polia":"triceps","agachamento":"quadriceps","stiff":"posterior","leg-press":"quadriceps","mesa-flexora":"posterior","panturrilha-pe":"panturrilha","supino-inclinado-halter":"peito","remada-baixa":"costas","elevacao-lateral":"ombros","crucifixo":"peito","rosca-martelo":"biceps","triceps-frances":"triceps","bulgaro":"quadriceps","extensora":"quadriceps","flexora-sentada":"posterior","elevacao-pelvica":"gluteos","panturrilha-sentada":"panturrilha","abdominal":"abdomen"};
 function guessMuscle(name){
   const n=(name||"").toLowerCase();
   const R=[[/crucifixo invertido|voador invertido|face pull/,"ombros"],[/p[eé]lvica|gl[uú]te|abdu[cç]|hip thrust/,"gluteos"],[/stiff|flexora|romeno|good morning/,"posterior"],[/panturrilha|g[eê]meos|s[oó]leo/,"panturrilha"],[/abdominal|prancha|abd[oô]m|crunch/,"abdomen"],[/agach|leg press|extensora|afundo|b[uú]lgaro|hack|passada|quadr/,"quadriceps"],[/supino|crucifixo|peck|peito|flex[aã]o de bra/,"peito"],[/remada|puxada|pulldown|barra fixa|costas|pullover|serrote|terra/,"costas"],[/desenvolv|eleva[cç][aã]o lateral|eleva[cç][aã]o frontal|ombro|arnold/,"ombros"],[/rosca|b[ií]ceps/,"biceps"],[/tr[ií]ceps|franc[eê]s|testa|mergulho|coice/,"triceps"]];
@@ -956,23 +992,219 @@ function muscleCard(g){
     </div>
   </section>`;
 }
-function chartSVG(h){
+function chartSVG(h,o={}){
   const W_=340,H=180,l=44,r=12,t=14,b=26;
   const vals=h.map(x=>x.vol); let mn=Math.min(...vals),mx=Math.max(...vals);
   if(mn===mx){mn=mn*.8;mx=mx*1.2||10}
   const span=mx-mn, stepRaw=span/3, mag=Math.pow(10,Math.floor(Math.log10(stepRaw))), step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=stepRaw);
   const lo=Math.floor(mn/step)*step, hi=Math.ceil(mx/step)*step;
   const X=i=>l+(W_-l-r)*(h.length===1?.5:i/(h.length-1)), Y=v=>t+(H-t-b)*(1-(v-lo)/(hi-lo));
-  let grid="";for(let v=lo;v<=hi+1e-9;v+=step){grid+=`<line x1="${l}" x2="${W_-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${fmt(Math.round(v))}</text>`}
+  let grid="";for(let v=lo;v<=hi+1e-9;v+=step){grid+=`<line x1="${l}" x2="${W_-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${o.dec?fmt(+v.toFixed(1)):fmt(Math.round(v))}</text>`}
   const pts=h.map((x,i)=>`${X(i)},${Y(x.vol)}`).join(" ");
   const area=`M${X(0)},${H-b} L${pts.split(" ").join(" L")} L${X(h.length-1)},${H-b} Z`;
   const idx=[0,Math.floor((h.length-1)/2),h.length-1].filter((v,i,a)=>a.indexOf(v)===i);
   const dl=idx.map(i=>`<text x="${X(i)}" y="${H-8}" text-anchor="${h.length===1?"middle":i===0?"start":i===h.length-1?"end":"middle"}" font-size="10" fill="var(--muted)">${parseDay(h[i].date).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</text>`).join("");
   const lastI=h.length-1;
-  return `<svg viewBox="0 0 ${W_} ${H}" role="img" aria-label="Gráfico de volume por sessão"><defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a36" stop-opacity=".35"/><stop offset="1" stop-color="#ff5a36" stop-opacity="0"/></linearGradient><linearGradient id="ln" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e8317a"/><stop offset=".5" stop-color="#ff5a36"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs>
+  return `<svg viewBox="0 0 ${W_} ${H}" role="img" aria-label="${o.label||"Gráfico de volume por sessão"}"><defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a36" stop-opacity=".35"/><stop offset="1" stop-color="#ff5a36" stop-opacity="0"/></linearGradient><linearGradient id="ln" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e8317a"/><stop offset=".5" stop-color="#ff5a36"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs>
   ${grid}<path d="${area}" fill="url(#ar)"/><polyline points="${pts}" fill="none" stroke="url(#ln)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
   ${h.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.vol)}" r="${i===lastI?5:3}" fill="${i===lastI?"#ffb020":"var(--fg)"}"/>`).join("")}${dl}</svg>`;
 }
+
+/* ============ CORRIDA ============ */
+let runs = LS.get("fa.runs",[]);
+const saveRuns=()=>LS.set("fa.runs",runs);
+const nativeRun=()=>!!(window.AuraAndroid&&AuraAndroid.runStart);
+// No navegador (versão web) o GPS só conta com a tela acesa; no APK um serviço nativo conta com a tela apagada.
+let WR=LS.get("fa.runlive",null);
+let runGuide=false;
+let geoWatch=null, geoLast=null, geoAcc=-1, geoFixAt=0, runTicker=null, runWake=null, armedFinish=false, runManual=false, armedRunDel=null;
+const wrElapsed=()=>!WR?0:WR.acc+(WR.paused?0:Date.now()-WR.seg);
+const runInfo=()=>{if(!(window.AuraAndroid&&AuraAndroid.runInfo))return {gpsOn:true,fine:true,battOk:true};try{return JSON.parse(AuraAndroid.runInfo())}catch(e){return {gpsOn:true,fine:true,battOk:true}}};
+const isTread=()=>!!(WR&&WR.mode==="esteira");
+function runNow(){
+  if(isTread()) return {active:true,tread:true,paused:WR.paused,started:WR.started,ms:wrElapsed(),m:0};
+  if(nativeRun()){try{return JSON.parse(AuraAndroid.runState())}catch(e){return {active:false}}}
+  if(!WR) return {active:false};
+  return {active:true,paused:WR.paused,started:WR.started,ms:wrElapsed(),m:WR.m,acc:geoAcc,fixAgo:geoFixAt?Date.now()-geoFixAt:-1,tracking:geoWatch!==null};
+}
+function hav(a,b){const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function onGeo(p){
+  geoFixAt=Date.now(); geoAcc=p.coords.accuracy;
+  if(!WR||WR.paused||geoAcc>25) return;
+  const pt={lat:p.coords.latitude,lon:p.coords.longitude,t:p.timestamp};
+  if(!geoLast){geoLast=pt;return}
+  const d=hav(geoLast,pt), dt=(pt.t-geoLast.t)/1000;
+  if(dt<=0||d<5) return;
+  if(d/dt>10){geoLast=pt;return}
+  WR.m+=d; geoLast=pt; LS.set("fa.runlive",WR);
+}
+function geoStart(){
+  if(geoWatch!==null||!navigator.geolocation) return;
+  geoWatch=navigator.geolocation.watchPosition(onGeo,e=>{if(e.code===1)toast("Permita a localização para o app contar os km.")},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(l=>runWake=l).catch(()=>{})}catch(e){}
+}
+function geoStop(){if(geoWatch!==null){try{navigator.geolocation.clearWatch(geoWatch)}catch(e){}}geoWatch=null;geoLast=null;try{runWake&&runWake.release()}catch(e){}runWake=null}
+function runStart(mode){
+  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  if(mode==="esteira"){const now=Date.now();WR={mode:"esteira",started:now,seg:now,acc:0,paused:false,m:0};LS.set("fa.runlive",WR);armedFinish=false;render();return}
+  if(nativeRun()){
+    const info=runInfo();
+    if(!info.gpsOn){toast("Ligue a localização do celular e toque de novo.");try{AuraAndroid.openLocationSettings()}catch(e){}return}
+    if(info.coarseOnly){toast("Escolha \"Localização precisa\" nas permissões do app.");try{AuraAndroid.openAppSettings()}catch(e){}return}
+    const r=AuraAndroid.runStart();
+    if(r==="perm"){toast("Permita a localização precisa para o app contar os km.");return}
+  }else{
+    if(!navigator.geolocation){toast("Este navegador não tem GPS. Registre a corrida manualmente.");return}
+    const now=Date.now(); WR={started:now,seg:now,acc:0,paused:false,m:0}; LS.set("fa.runlive",WR); geoStart();
+  }
+  armedFinish=false; render();
+}
+window.auraRunPerm=ok=>{if(ok){render();toast("Corrida iniciada. Espere o GPS ficar bom antes de sair.")}else{const i=runInfo();toast(i.coarseOnly?"Precisa ser a localização precisa. Ajuste nas permissões do app.":"Sem a localização o app não consegue contar os km.");if(i.coarseOnly)try{AuraAndroid.openAppSettings()}catch(e){}}};
+function runPause(p){
+  if(nativeRun()&&!isTread()){AuraAndroid.runPause(p)}
+  else if(WR&&WR.paused!==p){if(p){WR.acc=wrElapsed()}else{WR.seg=Date.now();geoLast=null}WR.paused=p;LS.set("fa.runlive",WR)}
+  armedFinish=false; render();
+}
+function runFinish(){
+  let st;
+  const tread=isTread();
+  if(nativeRun()&&!tread){try{st=JSON.parse(AuraAndroid.runStop())}catch(e){st=null}}
+  else{st=runNow();geoStop();WR=null;LS.del("fa.runlive")}
+  armedFinish=false;
+  if(!st||!st.ms){render();return}
+  const km=+(st.m/1000).toFixed(2), sec=Math.round(st.ms/1000);
+  const date=dayStr(new Date(st.started||Date.now()));
+  if(tread){runManual={date,km:"",min:Math.floor(sec/60),s:sec%60,tread:true};render();window.scrollTo(0,0);toast("Coloque os km que aparecem no painel da esteira.");return}
+  if(km<0.1){runManual={date,km:"",min:Math.floor(sec/60),s:sec%60,gpsFail:{fixes:st.fixes,used:st.used}};render();toast("O GPS não pegou a distância. Coloque o km e salve.");return}
+  addRun({id:"r-"+Date.now(),date,km,sec,gps:true});
+}
+function addRun(r){
+  const prev=[...runs];
+  const before=streakInfo();
+  runs.push(r); runs.sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id)); saveRuns();
+  runManual=false; render(); window.scrollTo(0,0);
+  const maxKm=prev.reduce((a,x)=>Math.max(a,x.km),0);
+  const bestPace=prev.filter(x=>x.km>=1).reduce((a,x)=>Math.min(a,x.sec/x.km),Infinity);
+  let msg=null;
+  if(prev.length&&r.km>maxKm) msg=`Recorde de distância: ${fmtKm(r.km)} km`;
+  else if(r.km>=1&&bestPace<Infinity&&r.sec/r.km<bestPace) msg=`Melhor ritmo: ${paceTxt(r.sec/r.km)}/km`;
+  if(msg){confetti();fanfare();try{navigator.vibrate&&navigator.vibrate([35,30,60])}catch(e){}toast(msg)}
+  else toast(prev.length?"Corrida salva.":"Primeira corrida salva. Bora evoluir!");
+  const after=streakInfo(); if(!before.trainedToday&&after.trainedToday&&after.days>0) setTimeout(()=>streakPop(after.days),msg?1600:300);
+}
+const fmtKm=k=>k.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const clock=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${pad(m)}:${pad(x)}`};
+const paceTxt=spk=>{if(!isFinite(spk)||spk<=0)return "–";const t=Math.round(spk);return `${Math.floor(t/60)}'${pad(t%60)}"`};
+/* Plano sugerido: blocos de 4 semanas (30, 35, 40 min e semana leve), subindo 5 min a cada bloco. */
+function runSuggestion(at){
+  const w0=runs.length?Math.max(0,Math.floor(daysBetween(runs[0].date,dayStr(new Date()))/7)):0;
+  const w=at==null?w0:Math.floor(w0/4)*4+at;
+  const block=Math.floor(w/4), wk=w%4, base=Math.min(45,30+5*block);
+  const long=wk===3?base:Math.min(60,base+5*wk);
+  const iv=["6x (1 min forte + 2 min leve)","6x (2 min forte + 2 min leve)","8x (2 min forte + 2 min leve)",null][wk];
+  return {week:w+1,wk,long,iv,light:wk===3};
+}
+function runWeekKm(){const t=new Date(),mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));const m=dayStr(mon);return runs.filter(r=>r.date>=m).reduce((a,r)=>a+r.km,0)}
+function gpsTxt(st){
+  if(st.tread) return st.paused?"Pausado":"Esteira: no fim, coloque os km do painel";
+  if(st.paused) return "Pausado";
+  if(st.gpsOn===false) return "A localização do celular está desligada";
+  const pts=st.fixes!=null?` · ${st.used||0} trechos contados`:"";
+  if(st.fixAgo<0||st.fixAgo>15000) return "Procurando o GPS... vá para um lugar aberto"+pts;
+  return (st.acc<=10?`GPS ótimo (±${Math.round(st.acc)} m)`:st.acc<=30?`GPS bom (±${Math.round(st.acc)} m)`:`GPS fraco (±${Math.round(st.acc)} m), esperando melhorar`)+pts;
+}
+function liveFill(){
+  const st=runNow(); if(!st.active){stopRunTicker();return}
+  const km=st.m/1000, set=(id,v)=>{const e=$("#"+id);if(e)e.textContent=v};
+  set("rTime",clock(st.ms/1000)); if(!st.tread){set("rKm",fmtKm(km)); set("rPace",km>=0.05?paceTxt(st.ms/1000/km):"–")} set("rGps",gpsTxt(st));
+}
+function startRunTicker(){if(!runTicker)runTicker=setInterval(()=>{if(tab!=="run"||W){stopRunTicker();return}liveFill()},1000)}
+function stopRunTicker(){clearInterval(runTicker);runTicker=null}
+function renderRun(){
+  const st=runNow();
+  if(st.active&&!st.tread&&!nativeRun()&&!st.paused) geoStart();
+  const info=nativeRun()&&!st.active?runInfo():{gpsOn:true,battOk:true};
+  const sg=runSuggestion();
+  const list=[...runs].reverse().slice(0,30);
+  const maxKm=runs.reduce((a,x)=>Math.max(a,x.km),0), longest=runs.reduce((a,x)=>Math.max(a,x.sec),0);
+  const best=runs.filter(x=>x.km>=1).reduce((a,x)=>Math.min(a,x.sec/x.km),Infinity);
+  const live=st.active?`<section class="card run-live">
+    <div class="eyebrow">${st.paused?"Corrida pausada":st.tread?"Correndo na esteira":"Correndo"}</div>
+    <div class="run-time num" id="rTime">${clock(st.ms/1000)}</div>
+    ${st.tread?"":`<div class="run-nums"><div><b class="num" id="rKm">${fmtKm(st.m/1000)}</b><span>km</span></div><div><b class="num" id="rPace">${st.m>=50?paceTxt(st.ms/st.m):"–"}</b><span>ritmo /km</span></div></div>`}
+    <div class="muted run-gps" id="rGps">${gpsTxt(st)}</div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost" style="flex:1" id="rPause">${st.paused?"Continuar":"Pausar"}</button><button class="btn ${armedFinish?"primary":"ghost"}" style="flex:1" id="rFin">${armedFinish?"Toque de novo":"Finalizar"}</button></div>
+    ${st.tread?"":nativeRun()?`<p class="note" style="margin:10px 0 0">Espere aparecer "GPS bom" antes de sair. Depois pode apagar a tela e guardar o celular.</p>`:`<p class="note" style="margin:10px 0 0">Na versão web, deixe a tela acesa e o app aberto para contar os km.</p>`}
+  </section>`:`${!info.gpsOn?`<section class="card backup-due"><b>A localização do celular está desligada</b><p class="muted" style="margin:4px 0 10px;font-size:13px">Sem ela o app não consegue contar os km na rua.</p><button class="btn ghost block" id="gpsOn">Ligar localização</button></section>`:""}
+  ${!info.battOk?`<section class="card"><b>Deixe o app correr em segundo plano</b><p class="muted" style="margin:4px 0 10px;font-size:13px">Alguns celulares fecham o GPS com a tela apagada para economizar bateria. Libere o Farmando Aura da economia de bateria para não perder km.</p><button class="btn ghost block" id="battOk">Liberar</button></section>`:""}
+  <section class="card next">
+    <div class="eyebrow">Corrida desta semana · semana ${sg.week} do plano</div>
+    <h2>${sg.light?`Semana leve: ${sg.long} min fácil`:`Longão leve de ${sg.long} min`}</h2>
+    <div class="run-plan">
+      <div><b>Corrida 1 · longão leve</b><span>5 min caminhando rápido, ${sg.long} min correndo em ritmo de conversa, 5 min caminhando.</span></div>
+      ${sg.iv?`<div><b>Corrida 2 · intervalado (opcional)</b><span>10 min de trote leve, depois ${sg.iv}, e 5 min caminhando.</span></div>`:`<div><b>Sem intervalado</b><span>Semana de recuperar. Se tiver um segundo dia, faça só mais uma corrida leve curta.</span></div>`}
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" style="flex:2" id="rStart">Correr na rua</button><button class="btn ghost" style="flex:1" id="rTread">Esteira</button></div>
+  </section>
+  <section class="card run-guide">
+    <button class="exhead" id="guideT" aria-expanded="${runGuide}"><b>Como funciona o plano</b><span class="muted">${runGuide?"Fechar":"Ver"}</span></button>
+    ${runGuide?`<div class="run-plan">
+      <div><b>Objetivo</b><span>Condicionamento e perda de gordura, sem atrapalhar a musculação. Somar minutos de corrida toda semana é o que mais conta.</span></div>
+      <div><b>Ritmo de conversa</b><span>No longão, você consegue falar frases inteiras correndo. Se só sai uma palavra por vez, diminua. Deve parecer fácil, uns 6 de 10 de esforço.</span></div>
+      <div><b>Forte e leve no intervalado</b><span>No "forte", uns 8 de 10: dá pra falar no máximo duas palavras. No "leve", trote bem devagar ou caminhe até o fôlego voltar.</span></div>
+      <div><b>Quando correr</b><span>Com 1 dia por semana, faça só o longão. Com 2, longão e intervalado com pelo menos um dia entre eles. Nunca o intervalado na véspera do treino de perna (B ou D).</span></div>
+      <div><b>Blocos de 4 semanas</b><span>${[0,1,2,3].map(i=>{const x=runSuggestion(i);return `<i class="${i===sg.wk?"cur":""}">Semana ${i+1}: longão ${x.long} min${x.iv?` · ${x.iv}`:" · semana leve"}</i>`}).join("")}A cada bloco o longão sobe 5 min, até 60 min.</span></div>
+      <div><b>Rua ou esteira</b><span>Na rua o GPS conta os km sozinho. Na esteira ele não tem como medir, então o app marca o tempo e no fim você coloca os km do painel. Use 1% de inclinação pra ficar parecido com a rua.</span></div>
+      <div><b>Sinal de alerta</b><span>Dor que piora correndo ou que muda seu jeito de pisar: pare e descanse. Cansaço nas pernas é normal; dor pontual não.</span></div>
+    </div>`:""}
+  </section>`;
+  const man=runManual?`<section class="card ed">
+    <div class="row between"><div class="eyebrow">${runManual.tread?"Corrida na esteira":"Registrar corrida"}</div><button class="linkbtn" id="mCancel">Cancelar</button></div>
+    ${runManual.tread?`<p class="muted" style="margin:0;font-size:13px">Coloque a distância que aparece no painel da esteira.</p>`:""}
+    ${runManual.gpsFail?`<p class="muted" style="margin:0;font-size:13px">O GPS não conseguiu contar ${runManual.gpsFail.fixes?`(recebeu ${runManual.gpsFail.fixes} pontos, mas nenhum preciso o bastante)`:"(não recebeu nenhum ponto)"}. Isso acontece em lugar fechado ou com a localização desligada. Coloque a distância e salve.</p>`:""}
+    <div class="tf"><label for="mDate">Data</label><input id="mDate" type="date" value="${runManual.date}" max="${dayStr(new Date())}"></div>
+    <div class="tf"><label for="mKm">Distância (km)</label><input id="mKm" inputmode="decimal" placeholder="Ex.: 5,2" value="${runManual.km===""?"":fmt(runManual.km)}"></div>
+    <div class="grid2"><div class="tf"><label for="mMin">Minutos</label><input id="mMin" inputmode="numeric" value="${runManual.min}"></div><div class="tf"><label for="mSec">Segundos</label><input id="mSec" inputmode="numeric" value="${runManual.s}"></div></div>
+    <button class="btn primary block" id="mSave">Salvar corrida</button>
+  </section>`:(st.active?"":`<button class="linkbtn" id="mOpen" style="align-self:center">Correu sem o app? Registrar manualmente</button>`);
+  view.innerHTML=`
+  <div class="eyebrow">Corrida</div>
+  ${runManual?man:live+man}
+  ${runs.length?`<section class="card">
+    <div class="eyebrow" style="margin-bottom:10px">Seus números</div>
+    <div class="stats">
+      <div><b class="num">${fmtKm(runWeekKm())}</b><span>km nesta semana</span></div>
+      <div><b class="num">${fmtKm(maxKm)}</b><span>maior distância</span></div>
+      <div><b class="num">${best<Infinity?paceTxt(best):"–"}</b><span>melhor ritmo /km</span></div>
+    </div>
+    ${runs.length>1?`<div class="muted" style="font-size:12px;margin-top:12px">Distância por corrida (km)</div><div class="chart-wrap">${chartSVG(runs.map(r=>({date:r.date,vol:r.km})),{dec:true,label:"Gráfico de distância por corrida"})}</div>`:""}
+    <div class="row between" style="margin-top:8px;font-size:13px"><span class="muted">${runs.length} corrida${runs.length>1?"s":""} · ${fmtKm(runs.reduce((a,r)=>a+r.km,0))} km no total</span><span class="muted num">mais longa ${clock(longest)}</span></div>
+  </section>
+  <div class="eyebrow">Histórico</div>
+  <div class="hist">${list.map(r=>{const d=parseDay(r.date);return `<div class="item"><b class="l run-l num">${fmt(+r.km.toFixed(1))}<small>km</small></b><div><b>${d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"})}</b><div class="muted num" style="font-size:12px">${fmtKm(r.km)} km · ${clock(r.sec)} · ${paceTxt(r.sec/r.km)}/km${r.gps?"":r.tread?" · esteira":" · manual"}</div></div><button class="del ${armedRunDel===r.id?"arm":""}" data-rdel="${r.id}">${armedRunDel===r.id?"Apagar?":"Apagar"}</button></div>`}).join("")}</div>`
+  :(st.active?"":`<p class="note">Na rua, o app conta os km pelo GPS, o tempo e o seu ritmo. Na esteira, marca o tempo e você coloca os km do painel no fim. As corridas também acendem o foguinho da ofensiva.</p>`)}`;
+  const on=(id,f)=>{const e=$("#"+id);if(e)e.onclick=f};
+  on("rStart",()=>runStart("rua"));
+  on("rTread",()=>runStart("esteira"));
+  on("guideT",()=>{runGuide=!runGuide;render()});
+  on("gpsOn",()=>{try{AuraAndroid.openLocationSettings()}catch(e){}});
+  on("battOk",()=>{try{AuraAndroid.openBatterySettings()}catch(e){}});
+  on("rPause",()=>runPause(!st.paused));
+  on("rFin",()=>{if(!armedFinish){armedFinish=true;render();setTimeout(()=>{if(armedFinish){armedFinish=false;if(tab==="run"&&!W)render()}},3000);return}runFinish()});
+  on("mOpen",()=>{runManual={date:dayStr(new Date()),km:"",min:"",s:""};render()});
+  on("mCancel",()=>{runManual=false;render()});
+  on("mSave",()=>{
+    const km=parseFloat(String($("#mKm").value).replace(",","."));
+    const sec=(parseInt($("#mMin").value,10)||0)*60+(parseInt($("#mSec").value,10)||0);
+    const date=$("#mDate").value||dayStr(new Date());
+    if(!(km>0)){toast("Coloque a distância em km.");return}
+    if(!(sec>0)){toast("Coloque o tempo da corrida.");return}
+    addRun({id:"r-"+Date.now(),date,km:+km.toFixed(2),sec,gps:false,...(runManual&&runManual.tread?{tread:true}:{})});
+  });
+  view.querySelectorAll("[data-rdel]").forEach(b=>b.onclick=()=>{const id=b.dataset.rdel;if(armedRunDel!==id){armedRunDel=id;render();setTimeout(()=>{if(armedRunDel===id){armedRunDel=null;if(tab==="run"&&!W)render()}},3000);return}armedRunDel=null;runs=runs.filter(r=>r.id!==id);saveRuns();toast("Corrida apagada.");render()});
+  if(st.active) startRunTicker(); else stopRunTicker();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tab==="run"&&!W)render()});
 
 /* ============ PLANO (TELA) ============ */
 function savePlan(){
@@ -1015,7 +1247,7 @@ function renderPlan(){
 }
 function lastBackupTxt(){const t=LS.get("fa.lastBackup",null);if(!t)return "Você ainda não fez nenhum backup.";const d=Math.floor((Date.now()-t)/864e5);return d===0?"Último backup: hoje.":`Último backup: há ${d} dia${d>1?"s":""}.`}
 async function exportBackup(){
-  const data={app:"farmando-aura",version:1,exported:new Date().toISOString(),plan:PLAN,sessions,diet:DIET};
+  const data={app:"farmando-aura",version:1,exported:new Date().toISOString(),plan:PLAN,sessions,runs,diet:DIET};
   const name=`farmando-aura-backup-${dayStr(new Date())}.json`;
   if(window.AuraAndroid){
     let r="erro"; try{r=AuraAndroid.saveBackup(name,JSON.stringify(data))}catch(e){}
@@ -1036,12 +1268,15 @@ async function importBackup(f){
     const txt=f.text?await f.text():await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
     const data=JSON.parse(txt);
     if(data.app!=="farmando-aura"||!Array.isArray(data.sessions))throw new Error("formato");
+    fixCalfSessions(data.sessions); if(data.plan){fixCalfPlan(data.plan);fixPosteriorPlan(data.plan)}
     const ids=new Set(sessions.map(s=>s.id)); let added=0;
     data.sessions.forEach(s=>{if(s&&s.id&&s.log&&!ids.has(s.id)){sessions.push(s);added++}});
     sessions.sort((a,b)=>a.date.localeCompare(b.date)); LS.set("fa.sessions",sessions);
+    let addedRuns=0;
+    if(Array.isArray(data.runs)){const rids=new Set(runs.map(r=>r.id));data.runs.forEach(r=>{if(r&&r.id&&r.date&&r.km>0&&r.sec>0&&!rids.has(r.id)){runs.push(r);addedRuns++}});runs.sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));saveRuns()}
     if(data.plan&&ORDER.every(k=>data.plan[k]&&Array.isArray(data.plan[k].ex))){PLAN=clone(data.plan);savePlan()}
     if(data.diet&&data.diet.weight&&data.diet.height){DIET=clone(data.diet);saveDiet()}
-    render(); toast(`Backup importado: ${added} treino${added===1?"":"s"} novo${added===1?"":"s"}.`);
+    render(); toast(`Backup importado: ${added} treino${added===1?"":"s"} novo${added===1?"":"s"}${addedRuns?` e ${addedRuns} corrida${addedRuns===1?"":"s"}`:""}.`);
   }catch(e){toast("Esse arquivo não é um backup do Farmando Aura.")}
 }
 function numField(id,label,val,stepv){return `<div class="nf"><label for="${id}">${label}</label><div class="ctl"><button type="button" data-nf="${id}" data-d="-${stepv}" aria-label="Diminuir ${label}">−</button><input id="${id}" inputmode="decimal" value="${fmt(val)}"><button type="button" data-nf="${id}" data-d="${stepv}" aria-label="Aumentar ${label}">+</button></div></div>`}
@@ -1098,38 +1333,45 @@ function renderEditor(){
 /* Valores por 100 g (ou por unidade, quando "un" existe), aproximados da tabela TACO. */
 const FOODS={
   frango:{n:"Peito de frango grelhado",p:32,c:0,g:2.5,step:10},
+  carne:{n:"Carne (patinho ou alcatra) grelhada",p:32,c:0,g:7.5,step:10},
   patinho:{n:"Patinho moído refogado",p:34,c:0,g:8,step:10},
   tilapia:{n:"Tilápia grelhada",p:26,c:0,g:2.7,step:10},
   atum:{n:"Atum em lata (em água)",p:26,c:0,g:1,step:10},
   ovo:{n:"Ovo",un:["ovo","ovos"],p:6.5,c:.5,g:5,min:1,max:6},
   whey:{n:"Whey protein",un:["scoop de whey (30 g)","scoops de whey (30 g)"],p:24,c:2,g:1.5,step:.5,min:.5,max:2},
   cottage:{n:"Queijo cottage",p:11,c:3,g:4,step:10},
+  iogpro:{n:"Iogurte proteico",un:["pote de iogurte proteico (~15 g de proteína)","potes de iogurte proteico (~15 g de proteína)"],p:15,c:8,g:0,min:1,max:2},
   iogurte:{n:"Iogurte natural desnatado",p:4,c:6,g:.2,step:10},
   leite:{n:"Leite desnatado",ml:true,p:3.3,c:5,g:.1,step:50},
   arroz:{n:"Arroz branco cozido",p:2.5,c:28,g:.2,step:10},
   macarrao:{n:"Macarrão cozido",p:5,c:30,g:.9,step:10},
   batata:{n:"Batata-doce cozida",p:.6,c:18.4,g:.1,step:10},
   aveia:{n:"Aveia em flocos",p:14,c:57,g:8,step:5,max:100},
+  paomf:{n:"Pão massa fina",un:["pão massa fina","pães massa fina"],p:4,c:29,g:1.5,min:1,max:4},
   paof:{n:"Pão francês",un:["pão francês","pães franceses"],p:4,c:29,g:1.5,min:1,max:4},
   paoi:{n:"Pão integral",un:["fatia de pão integral","fatias de pão integral"],p:3,c:12,g:1,min:1,max:6},
   tapioca:{n:"Tapioca (goma)",p:0,c:54,g:0,step:10},
   cuscuz:{n:"Cuscuz de milho cozido",p:2.2,c:25,g:.7,step:10},
   banana:{n:"Banana",un:["banana","bananas"],p:1,c:18,g:.1,min:1,max:3},
   feijao:{n:"Feijão cozido",p:4.8,c:13.6,g:.5},
+  uva:{n:"Uva",p:.7,c:14,g:.2},
+  mussarela:{n:"Queijo mussarela",un:["fatia de mussarela","fatias de mussarela"],p:4.5,c:.6,g:4.5},
+  manteiga:{n:"Manteiga",p:0,c:0,g:82},
   maca:{n:"Maçã",un:["maçã","maçãs"],p:.4,c:20,g:.2},
   amendoim:{n:"Pasta de amendoim",p:25,c:20,g:50},
   azeite:{n:"Azeite",p:0,c:0,g:100}
 };
 /* Refeições: fonte de proteína e de carboidrato trocáveis, mais itens fixos. ps/cs = fatia das metas do dia. */
 const MEALS4=[
-  {k:"cafe",n:"Café da manhã",pr:["ovo","whey","cottage"],cb:["paof","paoi","tapioca","cuscuz","aveia"],fx:[["banana",1]],ps:.25,cs:.27},
-  {k:"almoco",n:"Almoço",pr:["frango","patinho","tilapia","ovo"],cb:["arroz","macarrao","batata"],fx:[["feijao",100]],veg:true,oil:true,ps:.3,cs:.3},
-  {k:"lanche",n:"Lanche pré-treino",pr:["whey","iogurte","atum","ovo"],cb:["aveia","paoi","banana","tapioca"],fx:[["amendoim",15],["banana",1]],ps:.2,cs:.2},
-  {k:"jantar",n:"Jantar",pr:["frango","patinho","tilapia","atum"],cb:["arroz","batata","macarrao","cuscuz"],veg:true,oil:true,ps:.25,cs:.23}
+  {k:"cafe",n:"Café da manhã",pr:["ovo","whey","cottage"],cb:["paomf","paof","paoi","tapioca","cuscuz"],fx:[["mussarela",1],["manteiga",5,"1 ponta de faca"],["uva",100]],ps:.25,cs:.25},
+  {k:"almoco",n:"Almoço",pr:["frango","carne","patinho","tilapia"],cb:["arroz","macarrao","batata"],fx:[["feijao",100,"1 concha"]],veg:true,oil:true,ps:.3,cs:.3},
+  {k:"lanche",n:"Lanche da tarde",pr:["iogpro","whey","atum","ovo"],cb:["aveia","paoi","tapioca","banana"],fx:[["banana",1],["amendoim",15,"1 colher de sopa"]],ps:.2,cs:.22},
+  {k:"jantar",n:"Jantar",pr:["carne","frango","patinho","tilapia"],cb:["arroz","batata","macarrao","cuscuz"],fx:[["feijao",100,"1 concha"]],veg:true,oil:true,ps:.25,cs:.23}
 ];
 const MEALS5=[
-  {...MEALS4[0],ps:.2,cs:.22},{...MEALS4[1],ps:.25,cs:.27},{...MEALS4[2],ps:.2,cs:.25},{...MEALS4[3],ps:.2,cs:.18},
-  {k:"ceia",n:"Ceia",pr:["cottage","leite","iogurte","ovo"],cb:["aveia","banana","maca"],ps:.15,cs:.08}
+  {...MEALS4[0],ps:.22,cs:.22},
+  {k:"lanchem",n:"Lanche da manhã",pr:["iogpro","whey","ovo"],cb:["banana","maca","aveia"],ps:.1,cs:.08},
+  {...MEALS4[1],ps:.26,cs:.28},{...MEALS4[2],ps:.16,cs:.14},{...MEALS4[3],ps:.26,cs:.28}
 ];
 const ACTS=[{v:1.45,n:"Parado",d:"Trabalho sentado, anda pouco"},{v:1.6,n:"Moderado",d:"Em pé parte do dia ou anda bastante"},{v:1.75,n:"Ativo",d:"Trabalho físico ou muitos passos"}];
 const GOALS=[{v:"lean",n:"Ganho limpo",kcal:250,d:"Ganhar uns 0,25 a 0,5% do peso por semana, com pouca gordura"},{v:"fast",n:"Ganho rápido",kcal:450,d:"Mais massa, aceitando um pouco de gordura"},{v:"recomp",n:"Recomposição",kcal:0,d:"Manter o peso, perder gordura e ganhar músculo devagar"}];
@@ -1158,14 +1400,14 @@ function buildMenu(d,t){
   const meals=(d.meals===5?MEALS5:MEALS4).map(m=>{
     const sel=(d.sel&&d.sel[m.k])||{};
     const pid=m.pr[(sel.p||0)%m.pr.length], cid=m.cb[(sel.c||0)%m.cb.length];
-    const items=(m.fx||[]).map(([id,q])=>({id,q}));
+    const items=(m.fx||[]).map(([id,q,label])=>({id,q,label}));
     let fixed={p:0,c:0,g:0}; items.forEach(it=>{const x=fMac(it.id,it.q);fixed.p+=x.p;fixed.c+=x.c;fixed.g+=x.g});
     const P=Math.max(0,t.p*m.ps-fixed.p), C=Math.max(0,t.c*m.cs-fixed.c);
     const pu=fMac(pid,FOODS[pid].un?1:100), cu=fMac(cid,FOODS[cid].un?1:100);
     const unitQ=id=>FOODS[id].un?1:100;
-    // A fonte de proteína cobre ~85% da meta da refeição; o resto vem do carbo. Essa proteína do carbo
-    // (arroz, pão, aveia) entra no lugar de parte do carbo, para as calorias fecharem.
-    let qp=fRound(pid,P*.85/pu.p*unitQ(pid));
+    // A fonte de proteína cobre a meta da refeição. A proteína que vem do carbo (arroz, pão, aveia)
+    // fica de bônus e entra no lugar de parte do carbo, para as calorias fecharem.
+    let qp=fRound(pid,P/pu.p*unitQ(pid));
     const Cr=Math.max(0,C-fMac(pid,qp).c); let y=Cr/cu.c;
     for(let i=0;i<6;i++) y=Math.max(0,(Cr-cu.p*y)/cu.c);
     let qc=fRound(cid,y*unitQ(cid));
@@ -1212,7 +1454,8 @@ function renderDiet(){
   <section class="card" style="font-size:14px">
     <b>O que faz diferença</b>
     <ul class="muted tips">
-      <li>Bata a proteína todo dia. É o que mais pesa para crescer.</li>
+      <li>Bata a proteína todo dia. É o que mais pesa para crescer. Por isso, não pule os lanches.</li>
+      <li>Troque o refrigerante por água ou a versão zero. São calorias que não ajudam o músculo.</li>
       <li>Coma carboidrato 1 a 3 horas antes do treino para ter força na carga.</li>
       <li>Creatina 3 a 5 g por dia, todo dia, em qualquer horário.</li>
       <li>Água: uns 35 ml por kg (${fmt(Math.round(DIET.weight*.035*10)/10)} L para você).</li>
@@ -1226,7 +1469,7 @@ function renderDiet(){
   $("#dietedit").onclick=()=>{dietEdit=true;dietDraft=null;render();window.scrollTo(0,0)};
 }
 function renderDietForm(){
-  const d=dietDraft||(dietDraft=DIET?{...DIET}:{sex:"m",weight:75,height:175,age:25,act:1.6,goal:"lean",meals:4});
+  const d=dietDraft||(dietDraft=DIET?{...DIET}:{sex:"m",weight:70,height:176,age:24,act:1.6,goal:"lean",meals:5});
   const segBtns=(attr,opts,cur)=>opts.map(o=>`<button data-${attr}="${o.v}" aria-pressed="${String(o.v)===String(cur)}">${o.n}</button>`).join("");
   const act=ACTS.find(a=>a.v===d.act)||ACTS[1], goal=GOALS.find(g=>g.v===d.goal)||GOALS[0];
   view.innerHTML=`
@@ -1328,6 +1571,7 @@ document.addEventListener("input",e=>{if(W&&e.target&&(e.target.id==="w"||e.targ
   };
 })();
 
+if(!W&&runNow().active) tab="run";
 render();
 initCloud();
 checkUpdate();
