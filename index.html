@@ -1333,7 +1333,7 @@ const MEALS4=[
 ];
 const MEALS5=[
   {...MEALS4[0],fx:[...MEALS4[0].fx,["creatina",5,"5 g (1 colher de chá)"]],pmax:2,cmax:1,ps:.16,cs:.1},
-  {k:"lanchem",n:"Lanche da manhã",pr:["iogpro","whey","ovo"],cb:["banana","maca","aveia"],ps:.11,cs:.07},
+  {k:"lanchem",n:"Lanche da manhã",pr:["iogpro","whey","ovo"],cb:["banana","maca","aveia"],cmax:1,ps:.11,cs:.07},
   {...MEALS4[1],ps:.26,cs:.3},
   {k:"shake",n:"Lanche da tarde (vitamina)",pr:["whey","iogpro"],cb:["aveia","banana"],fx:[["leitei",300],["banana",1]],pmin:1,pmax:1,ps:.2,cs:.23,note:"Bata tudo no liquidificador. Dá para beber no caminho da academia."},
   {...MEALS4[3],ps:.27,cs:.3}
@@ -1361,13 +1361,28 @@ function foodLine(it){const f=FOODS[it.id],nm=f.n.toLowerCase();
   if(it.label) return `<b class="num">${esc(it.label)}</b> de ${esc(nm)}`;
   if(f.un) return `<b class="num">${fmt(it.q)}</b> ${esc(it.q<=1?f.un[0]:f.un[1])}`;
   return `<b class="num">${fmt(it.q)} ${f.ml?"ml":"g"}</b> de ${esc(nm)}`}
+/* Teto do carbo do prato (arroz, macarrão, batata, cuscuz) em almoço e jantar: ninguém come 400 g de arroz.
+   O carbo que passa do teto vai para os lanches (vitamina primeiro), que são mais fáceis de comer ou beber. */
+const PLATE_MAX=250;
 function buildMenu(d,t){
-  const meals=(d.meals===5?MEALS5:MEALS4).map(m=>{
+  const list=d.meals===5?MEALS5:MEALS4;
+  let extra={}, meals=buildMeals(list,t,d,extra);
+  let short=0; meals.forEach(m=>short+=m.short||0);
+  if(short>0){
+    const sinks=meals.filter(m=>!m.veg).sort((a,b)=>(b.k==="shake")-(a.k==="shake")||(b.k==="lanche")-(a.k==="lanche"));
+    for(const m of sinks){ if(short<=0) break; extra[m.k]=short; meals=buildMeals(list,t,d,extra);
+      const got=meals.find(x=>x.k===m.k); short=got.short||0; if(short>0) extra[m.k]-=short; }
+    meals=buildMeals(list,t,d,extra);
+  }
+  return finishMenu(meals,t);
+}
+function buildMeals(list,t,d,extra){
+  return list.map(m=>{
     const sel=(d.sel&&d.sel[m.k])||{};
     const pid=m.pr[(sel.p||0)%m.pr.length], cid=m.cb[(sel.c||0)%m.cb.length];
     const items=(m.fx||[]).map(([id,q,label])=>({id,q,label}));
     let fixed={p:0,c:0,g:0}; items.forEach(it=>{const x=fMac(it.id,it.q);fixed.p+=x.p;fixed.c+=x.c;fixed.g+=x.g});
-    const P=Math.max(0,t.p*m.ps-fixed.p), C=Math.max(0,t.c*m.cs-fixed.c);
+    const P=Math.max(0,t.p*m.ps-fixed.p), C=Math.max(0,t.c*m.cs+(extra[m.k]||0)-fixed.c);
     const pu=fMac(pid,FOODS[pid].un?1:100), cu=fMac(cid,FOODS[cid].un?1:100);
     const unitQ=id=>FOODS[id].un?1:100;
     // A fonte de proteína cobre a meta da refeição. A proteína que vem do carbo (arroz, pão, aveia)
@@ -1376,13 +1391,22 @@ function buildMenu(d,t){
     const Cr=Math.max(0,C-fMac(pid,qp).c); let y=Cr/cu.c;
     for(let i=0;i<6;i++) y=Math.max(0,(Cr-cu.p*y)/cu.c);
     let qc=fRound(cid,y*unitQ(cid)); if(m.cmax) qc=Math.min(qc,m.cmax*(FOODS[cid].un?1:100));
-    return {...m,pid,cid,items:[{id:pid,q:qp,swap:"p"},{id:cid,q:qc,swap:"c"},...items]};
+    if(m.veg&&!FOODS[cid].un) qc=Math.min(qc,PLATE_MAX);
+    const fmax=FOODS[cid].max; if(fmax!=null) qc=Math.min(qc,fmax);
+    const short=Math.max(0,Cr-fMac(cid,qc).c-fMac(cid,qc).p);
+    return {...m,pid,cid,short,items:[{id:pid,q:qp,swap:"p"},{id:cid,q:qc,swap:"c"},...items]};
   });
+}
+function finishMenu(meals,t){
   // azeite para chegar perto da meta de gordura, dividido entre almoço e jantar (0 a 2 colheres de sopa cada)
   let tot={p:0,c:0,g:0}; meals.forEach(m=>m.items.forEach(it=>{const x=fMac(it.id,it.q);tot.p+=x.p;tot.c+=x.c;tot.g+=x.g}));
   const oilMeals=meals.filter(m=>m.oil);
   const spoons=Math.max(0,Math.min(2,Math.round(((t.g-tot.g)/8/oilMeals.length)*2)/2));
   if(spoons>0) oilMeals.forEach(m=>{m.items.push({id:"azeite",q:spoons*8,label:`${fmt(spoons)} colher${spoons>1?"es":""} de sopa`});tot.g+=spoons*8});
+  // Se os tetos deixaram o dia abaixo da meta, completa com pasta de amendoim na vitamina (pouco volume, muita caloria).
+  const sh=meals.find(m=>m.k==="shake");
+  if(sh){const gap=t.kcal-(tot.p*4+tot.c*4+tot.g*9); const sp=Math.min(3,Math.floor(gap/90));
+    if(sp>0){sh.items.push({id:"amendoim",q:sp*15,label:`${sp} colher${sp>1?"es":""} de sopa`});const x=fMac("amendoim",sp*15);tot.p+=x.p;tot.c+=x.c;tot.g+=x.g}}
   meals.forEach(m=>{m.mac={p:0,c:0,g:0};m.items.forEach(it=>{const x=fMac(it.id,it.q);m.mac.p+=x.p;m.mac.c+=x.c;m.mac.g+=x.g})});
   tot.kcal=tot.p*4+tot.c*4+tot.g*9;
   return {meals,tot};
