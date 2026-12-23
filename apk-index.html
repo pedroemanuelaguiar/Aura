@@ -498,7 +498,7 @@ function renderHome(st){
   ${due?`<section class="card backup-due">
     <div class="eyebrow">Backup do mês</div>
     <b style="font-size:17px">${lb?"Já faz um mês do último backup":"Hora do primeiro backup"}</b>
-    <ol class="muted" style="margin:6px 0 12px;padding-left:20px;font-size:13px"><li>Toque em <b>Fazer backup</b>. O arquivo vai para a pasta Downloads.</li><li>Abra o Farmando Aura no Claude, aba <b>Plano</b>, e toque em <b>Importar backup</b>.</li></ol>
+    <ol class="muted" style="margin:6px 0 12px;padding-left:20px;font-size:13px"><li>Toque em <b>Fazer backup</b>. Escolha a pasta e toque em Salvar.</li><li>Abra o Farmando Aura no Claude, aba <b>Plano</b>, e toque em <b>Importar backup</b>.</li></ol>
     <div class="row"><button class="btn primary" style="flex:1" id="bk">Fazer backup</button><button class="btn ghost" id="bklater">Depois</button></div>
   </section>`:""}`+`
   <section class="card">
@@ -1233,6 +1233,7 @@ function renderPlan(){
   <section class="card" style="font-size:14px">
     <b>Backup</b>
     <p class="muted" style="margin:6px 0 10px">Seus treinos ficam salvos só neste celular. Todo mês o app lembra você de exportar e importar o arquivo no Farmando Aura do Claude, onde ele fica guardado na sua conta. ${lastBackupTxt()}</p>
+    <button class="btn primary" style="width:100%;margin-bottom:8px" id="share">Enviar backup</button>
     <div class="row"><button class="btn ghost" style="flex:1" id="exp">Exportar backup</button><label class="btn ghost" style="flex:1" for="imp">Importar backup</label><input type="file" id="imp" accept="application/json,.json" hidden></div>
   </section>
   <button class="linkbtn" id="reset" style="align-self:center">${armedReset?"Toque de novo para voltar ao plano original":"Restaurar plano original"}</button>
@@ -1240,29 +1241,22 @@ function renderPlan(){
   view.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>startWorkout(b.dataset.start));
   view.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{editDay=b.dataset.edit;draft=clone(PLAN[editDay]);armedRm=null;render();window.scrollTo(0,0)});
   $("#exp").onclick=exportBackup;
+  $("#share").onclick=shareBackup;
   $("#imp").onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importBackup(f);e.target.value=""};
   $("#reset").onclick=()=>{
     if(!armedReset){armedReset=true;render();setTimeout(()=>{if(armedReset){armedReset=false;if(tab==="plan"&&!editDay&&!W)render()}},3500);return}
     armedReset=false;PLAN=clone(DEFAULT_PLAN);savePlan();render();toast("Plano original restaurado. Seu histórico continua salvo.")};
 }
 function lastBackupTxt(){const t=LS.get("fa.lastBackup",null);if(!t)return "Você ainda não fez nenhum backup.";const d=Math.floor((Date.now()-t)/864e5);return d===0?"Último backup: hoje.":`Último backup: há ${d} dia${d>1?"s":""}.`}
-async function exportBackup(){
+function sendBackup(method){
   const data={app:"farmando-aura",version:1,exported:new Date().toISOString(),plan:PLAN,sessions,runs,diet:DIET};
   const name=`farmando-aura-backup-${dayStr(new Date())}.json`;
-  if(window.AuraAndroid){
-    let r="erro"; try{r=AuraAndroid.saveBackup(name,JSON.stringify(data))}catch(e){}
-    if(r==="ok"){LS.set("fa.lastBackup",Date.now());render();toast("Backup salvo na pasta Downloads do celular.")}
-    else toast("Não deu para salvar o backup. Tente de novo.");
-    return;
-  }
-  const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
-  try{
-    const file=new File([blob],name,{type:"application/json"});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Backup Farmando Aura"});LS.set("fa.lastBackup",Date.now());render();return}
-  }catch(e){if(e&&e.name==="AbortError")return}
-  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
-  LS.set("fa.lastBackup",Date.now());render();toast("Backup salvo nos downloads.");
+  let r="app desatualizado"; try{r=AuraAndroid[method](name,JSON.stringify(data))}catch(e){r=e.message||r}
+  if(r!=="ok") toast("Não deu para preparar o backup: "+r);
 }
+const exportBackup=()=>sendBackup("saveBackup");   // o Android pergunta onde salvar
+const shareBackup=()=>sendBackup("shareBackup");   // menu de compartilhar
+window.auraBackupSaved=()=>{LS.set("fa.lastBackup",Date.now());if(!W&&!editDay)render()};
 async function importBackup(f){
   try{
     const txt=f.text?await f.text():await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});

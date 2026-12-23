@@ -5,7 +5,7 @@ import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
 import android.content.ActivityNotFoundException;
-import android.content.ContentValues;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -15,7 +15,6 @@ import android.os.Environment;
 import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import android.provider.MediaStore;
 import android.provider.Settings;
 import android.Manifest;
 import android.content.pm.PackageManager;
@@ -27,15 +26,14 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private static final int PICK_FILE = 1;
     static final int RUN_PERMISSION = 3;
+    private static final int SAVE_BACKUP = 4;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     static MainActivity current;
@@ -148,6 +146,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == SAVE_BACKUP) {
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) return; // cancelou
+            String error = null;
+            try { BackupProvider.copyTo(this, data.getData()); }
+            catch (Exception e) { error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(); }
+            // Aviso nativo: aparece mesmo se o Android tiver recriado a tela enquanto a pessoa escolhia a pasta.
+            Toast.makeText(this, error == null ? "Backup salvo." : "Não deu para salvar o backup: " + error, Toast.LENGTH_LONG).show();
+            if (error == null && web != null) web.evaluateJavascript("window.auraBackupSaved&&auraBackupSaved()", null);
+            return;
+        }
         if (requestCode != PICK_FILE || fileCallback == null) return;
         Uri[] result = null;
         if (resultCode == RESULT_OK && data != null && data.getData() != null) {
@@ -272,31 +280,47 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Abre a tela do Android para escolher onde salvar. A gravação acontece em onActivityResult. */
         @JavascriptInterface
         public String saveBackup(String name, String json) {
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("application/json");
+            i.putExtra(Intent.EXTRA_TITLE, name);
+            return openBackup(json, i, SAVE_BACKUP);
+        }
+
+        /** Abre o menu de compartilhar com o arquivo de backup (Drive, WhatsApp, e-mail...). */
+        @JavascriptInterface
+        public String shareBackup(String name, String json) {
+            Uri uri = BackupProvider.uri(name);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("application/json");
+            i.putExtra(Intent.EXTRA_STREAM, uri);
+            i.putExtra(Intent.EXTRA_SUBJECT, name);
+            i.setClipData(ClipData.newRawUri(name, uri));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            return openBackup(json, Intent.createChooser(i, "Enviar backup"), -1);
+        }
+
+        /** Prepara o arquivo e abre a tela pedida. Devolve "ok" ou o motivo da falha ao preparar. */
+        private String openBackup(String json, final Intent i, final int code) {
             try {
-                byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
-                if (Build.VERSION.SDK_INT >= 29) {
-                    ContentValues v = new ContentValues();
-                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-                    v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
-                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                    Uri uri = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                    if (uri == null) return "erro";
-                    try (OutputStream out = ctx.getContentResolver().openOutputStream(uri)) {
-                        out.write(bytes);
-                    }
-                } else {
-                    File dir = ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-                    if (dir == null) return "erro";
-                    try (FileOutputStream out = new FileOutputStream(new File(dir, name))) {
-                        out.write(bytes);
+                BackupProvider.store(ctx, json.getBytes(StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                return String.valueOf(e.getMessage());
+            }
+            act.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        act.startActivityForResult(i, code);
+                    } catch (Exception e) {
+                        Toast.makeText(act, "Não deu para abrir: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     }
                 }
-                return "ok";
-            } catch (Exception e) {
-                return "erro";
-            }
+            });
+            return "ok";
         }
 
         @JavascriptInterface
