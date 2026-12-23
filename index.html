@@ -1405,6 +1405,7 @@ function renderDiet(){
       <div><span>Gordura</span><b class="num">${t.g} g</b>${bar(tot.g,t.g)}</div>
     </div>
     <p class="muted" style="font-size:12px;margin:10px 0 0">O cardápio abaixo dá cerca de ${fmt(Math.round(tot.kcal/10)*10)} kcal, ${fmt(Math.round(tot.p))} g de proteína, ${fmt(Math.round(tot.c))} g de carbo e ${fmt(Math.round(tot.g))} g de gordura.</p>
+    <p class="muted" style="font-size:12px;margin:6px 0 0">Carne, frango, arroz e feijão estão pesados <b style="color:var(--fg)">já prontos</b>. A carne é sem osso: 100 g pronta são uns 130 a 140 g crua, mais ou menos um filé do tamanho da palma da mão.</p>
   </section>
   ${meals.map(m=>`<section class="card meal">
     <div class="row between"><h2 style="font-size:18px;font-weight:800">${esc(m.n)}</h2><span class="muted num" style="font-size:12px">${fmt(Math.round((m.mac.p*4+m.mac.c*4+m.mac.g*9)/10)*10)} kcal · ${fmt(Math.round(m.mac.p))} g prot.</span></div>
