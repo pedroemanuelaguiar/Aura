@@ -292,7 +292,8 @@ const DEFAULT_PLAN = {
   B:{name:"Inferior · Força", focus:"Base pesada de pernas", ex:[
     {id:"agachamento",name:"Agachamento livre ou Smith",sets:3,min:6,max:8,rest:180,step:5},
     {id:"leg-press",name:"Leg press",sets:2,min:10,max:12,rest:120,step:10},
-    {id:"mesa-flexora",name:"Mesa flexora",sets:3,min:10,max:12,rest:90,step:2.5},
+    {id:"stiff",name:"Stiff com halteres",sets:3,min:10,max:12,rest:120,step:2},
+    {id:"mesa-flexora",name:"Mesa flexora",sets:2,min:10,max:12,rest:90,step:2.5},
     {id:"panturrilha-sentada",name:"Panturrilha sentada",sets:3,min:10,max:15,rest:60,step:5}]},
   C:{name:"Superior · Volume", focus:"Mais reps, mais pump", ex:[
     {id:"supino-inclinado-halter",name:"Supino inclinado com halteres",sets:3,min:8,max:12,rest:120,step:2},
@@ -500,9 +501,9 @@ function fixCalfSessions(list){let ch=false;(list||[]).forEach(s=>{if(!s||!s.log
   s.log[CALF_NEW]=(s.log[CALF_NEW]||[]).concat(s.log[CALF_OLD]);delete s.log[CALF_OLD];
   if(s.units){if(s.units[CALF_OLD]&&!s.units[CALF_NEW])s.units[CALF_NEW]=s.units[CALF_OLD];delete s.units[CALF_OLD]}
   if(s.names){s.names[CALF_NEW]="Panturrilha sentada";delete s.names[CALF_OLD]}ch=true});return ch}
-/* Stiff e elevação pélvica saíram do plano: a mesa flexora ganha uma série e o leg press com pés altos cobre o glúteo. O histórico antigo continua salvo. */
+/* Stiff vira stiff com halteres (mais leve, para aprender o movimento) e a elevação pélvica vira leg press com pés altos. O histórico antigo continua salvo. */
 function fixPosteriorPlan(plan){let ch=false;const b=plan&&plan.B&&plan.B.ex,d=plan&&plan.D&&plan.D.ex;
-  if(b){const i=b.findIndex(e=>e.id==="stiff");if(i>=0){b.splice(i,1);ch=true;const m=b.find(e=>e.id==="mesa-flexora");if(m&&m.sets<3)m.sets=3}}
+  if(b){const s=b.find(e=>e.id==="stiff");if(s&&s.name==="Stiff"){Object.assign(s,{name:"Stiff com halteres",min:10,max:12,rest:120,step:2});ch=true}}
   if(d){const i=d.findIndex(e=>e.id==="elevacao-pelvica");if(i>=0&&!d.some(e=>e.id==="leg-press-pes-altos")){d[i]={id:"leg-press-pes-altos",name:"Leg press com pés altos",sets:2,min:10,max:12,rest:90,step:10};ch=true}}
   return ch}
 function fixCalfPlan(plan){let ch=false;ORDER.forEach(d=>{const ex=plan&&plan[d]&&plan[d].ex;if(!ex)return;ex.forEach((e,i)=>{if(e.id===CALF_OLD){ex[i]={...e,id:CALF_NEW,name:"Panturrilha sentada"};ch=true}})});return ch}
