@@ -291,9 +291,8 @@ const DEFAULT_PLAN = {
     {id:"triceps-polia",name:"Tríceps na polia",sets:2,min:10,max:12,rest:75,step:1,unit:"placa"}]},
   B:{name:"Inferior · Força", focus:"Base pesada de pernas", ex:[
     {id:"agachamento",name:"Agachamento livre ou Smith",sets:3,min:6,max:8,rest:180,step:5},
-    {id:"stiff",name:"Stiff",sets:3,min:8,max:10,rest:150,step:2.5},
     {id:"leg-press",name:"Leg press",sets:2,min:10,max:12,rest:120,step:10},
-    {id:"mesa-flexora",name:"Mesa flexora",sets:2,min:10,max:12,rest:90,step:2.5},
+    {id:"mesa-flexora",name:"Mesa flexora",sets:3,min:10,max:12,rest:90,step:2.5},
     {id:"panturrilha-sentada",name:"Panturrilha sentada",sets:3,min:10,max:15,rest:60,step:5}]},
   C:{name:"Superior · Volume", focus:"Mais reps, mais pump", ex:[
     {id:"supino-inclinado-halter",name:"Supino inclinado com halteres",sets:3,min:8,max:12,rest:120,step:2},
@@ -306,7 +305,7 @@ const DEFAULT_PLAN = {
     {id:"bulgaro",name:"Afundo ou búlgaro (por perna)",sets:3,min:8,max:12,rest:90,step:2},
     {id:"extensora",name:"Cadeira extensora",sets:3,min:12,max:15,rest:75,step:2.5},
     {id:"flexora-sentada",name:"Flexora sentada",sets:3,min:10,max:12,rest:75,step:2.5},
-    {id:"elevacao-pelvica",name:"Elevação pélvica",sets:2,min:10,max:12,rest:90,step:5},
+    {id:"leg-press-pes-altos",name:"Leg press com pés altos",sets:2,min:10,max:12,rest:90,step:10},
     {id:"panturrilha-sentada",name:"Panturrilha sentada",sets:3,min:12,max:15,rest:60,step:5},
     {id:"abdominal",name:"Abdominal",sets:3,min:12,max:15,rest:45,step:2.5}]}
 };
@@ -501,10 +500,16 @@ function fixCalfSessions(list){let ch=false;(list||[]).forEach(s=>{if(!s||!s.log
   s.log[CALF_NEW]=(s.log[CALF_NEW]||[]).concat(s.log[CALF_OLD]);delete s.log[CALF_OLD];
   if(s.units){if(s.units[CALF_OLD]&&!s.units[CALF_NEW])s.units[CALF_NEW]=s.units[CALF_OLD];delete s.units[CALF_OLD]}
   if(s.names){s.names[CALF_NEW]="Panturrilha sentada";delete s.names[CALF_OLD]}ch=true});return ch}
+/* Stiff e elevação pélvica saíram do plano: a mesa flexora ganha uma série e o leg press com pés altos cobre o glúteo. O histórico antigo continua salvo. */
+function fixPosteriorPlan(plan){let ch=false;const b=plan&&plan.B&&plan.B.ex,d=plan&&plan.D&&plan.D.ex;
+  if(b){const i=b.findIndex(e=>e.id==="stiff");if(i>=0){b.splice(i,1);ch=true;const m=b.find(e=>e.id==="mesa-flexora");if(m&&m.sets<3)m.sets=3}}
+  if(d){const i=d.findIndex(e=>e.id==="elevacao-pelvica");if(i>=0&&!d.some(e=>e.id==="leg-press-pes-altos")){d[i]={id:"leg-press-pes-altos",name:"Leg press com pés altos",sets:2,min:10,max:12,rest:90,step:10};ch=true}}
+  return ch}
 function fixCalfPlan(plan){let ch=false;ORDER.forEach(d=>{const ex=plan&&plan[d]&&plan[d].ex;if(!ex)return;ex.forEach((e,i)=>{if(e.id===CALF_OLD){ex[i]={...e,id:CALF_NEW,name:"Panturrilha sentada"};ch=true}})});return ch}
 (function(){
   if(fixCalfSessions(sessions))LS.set("fa.sessions",sessions);
   if(fixCalfPlan(PLAN)){indexPlan();LS.set("fa.plan",PLAN)}
+  if(!LS.get("fa.mig.posterior1",false)){if(fixPosteriorPlan(PLAN)){indexPlan();LS.set("fa.plan",PLAN)}LS.set("fa.mig.posterior1",true)}
   if(W&&W.ex){let ch=fixCalfPlan({[W.day]:{ex:W.ex}});if(W.log&&W.log[CALF_OLD]){fixCalfSessions([W]);ch=true}if(ch)saveW()}
 })();
 
@@ -782,7 +787,7 @@ function streakPop(days){
 
 /* ============ PROGRESSO ============ */
 const MUSCLES={peito:"Peito",costas:"Costas",ombros:"Ombros",biceps:"Bíceps",triceps:"Tríceps",abdomen:"Abdômen",quadriceps:"Quadríceps",posterior:"Posterior de coxa",gluteos:"Glúteos",panturrilha:"Panturrilha",outros:"Outros"};
-const MUSCLE_BY_ID={"supino-reto":"peito","remada-curvada":"costas","desenv-halter":"ombros","puxada-frontal":"costas","rosca-direta":"biceps","triceps-polia":"triceps","agachamento":"quadriceps","stiff":"posterior","leg-press":"quadriceps","mesa-flexora":"posterior","panturrilha-pe":"panturrilha","supino-inclinado-halter":"peito","remada-baixa":"costas","elevacao-lateral":"ombros","crucifixo":"peito","rosca-martelo":"biceps","triceps-frances":"triceps","bulgaro":"quadriceps","extensora":"quadriceps","flexora-sentada":"posterior","elevacao-pelvica":"gluteos","panturrilha-sentada":"panturrilha","abdominal":"abdomen"};
+const MUSCLE_BY_ID={"leg-press-pes-altos":"gluteos","supino-reto":"peito","remada-curvada":"costas","desenv-halter":"ombros","puxada-frontal":"costas","rosca-direta":"biceps","triceps-polia":"triceps","agachamento":"quadriceps","stiff":"posterior","leg-press":"quadriceps","mesa-flexora":"posterior","panturrilha-pe":"panturrilha","supino-inclinado-halter":"peito","remada-baixa":"costas","elevacao-lateral":"ombros","crucifixo":"peito","rosca-martelo":"biceps","triceps-frances":"triceps","bulgaro":"quadriceps","extensora":"quadriceps","flexora-sentada":"posterior","elevacao-pelvica":"gluteos","panturrilha-sentada":"panturrilha","abdominal":"abdomen"};
 function guessMuscle(name){
   const n=(name||"").toLowerCase();
   const R=[[/crucifixo invertido|voador invertido|face pull/,"ombros"],[/p[eé]lvica|gl[uú]te|abdu[cç]|hip thrust/,"gluteos"],[/stiff|flexora|romeno|good morning/,"posterior"],[/panturrilha|g[eê]meos|s[oó]leo/,"panturrilha"],[/abdominal|prancha|abd[oô]m|crunch/,"abdomen"],[/agach|leg press|extensora|afundo|b[uú]lgaro|hack|passada|quadr/,"quadriceps"],[/supino|crucifixo|peck|peito|flex[aã]o de bra/,"peito"],[/remada|puxada|pulldown|barra fixa|costas|pullover|serrote|terra/,"costas"],[/desenvolv|eleva[cç][aã]o lateral|eleva[cç][aã]o frontal|ombro|arnold/,"ombros"],[/rosca|b[ií]ceps/,"biceps"],[/tr[ií]ceps|franc[eê]s|testa|mergulho|coice/,"triceps"]];
@@ -1207,7 +1212,7 @@ async function importBackup(f){
     const txt=f.text?await f.text():await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
     const data=JSON.parse(txt);
     if(data.app!=="farmando-aura"||!Array.isArray(data.sessions))throw new Error("formato");
-    fixCalfSessions(data.sessions); if(data.plan) fixCalfPlan(data.plan);
+    fixCalfSessions(data.sessions); if(data.plan){fixCalfPlan(data.plan);fixPosteriorPlan(data.plan)}
     const ids=new Set(sessions.map(s=>s.id)); let added=0;
     data.sessions.forEach(s=>{if(s&&s.id&&s.log&&!ids.has(s.id)){sessions.push(s);added++}});
     sessions.sort((a,b)=>a.date.localeCompare(b.date)); LS.set("fa.sessions",sessions);
